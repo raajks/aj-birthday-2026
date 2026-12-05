@@ -1,0 +1,7 @@
+# original full-size photos (optimized copies live in assets/photos/)
+Images/
+# old Gemini version backup
+_old_version/
+node_modules/
+.DS_Store
+Thumbs.db

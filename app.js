@@ -1,0 +1,423 @@
+/* Page flow: loader → gate → chapters → finale */
+(function () {
+  const C = window.BIRTHDAY;
+  const S = window.Sound;
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const [by, bm, bdd] = (C.birthDate || "").split("-").map(Number);
+  const bday = new Date(by || new Date().getFullYear(), (bm || 1) - 1, bdd || 1);
+
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+  scrollTo(0, 0);
+
+  /* ---------- text fill-ins ---------- */
+  document.title = `Happy Birthday ${C.name} ❤️`;
+  $$(".js-name").forEach((e) => (e.textContent = C.name));
+  $("#brandName").textContent = C.nickname || C.name;
+  $("#heroEyebrow").textContent = `${bday.getDate()} ${MONTHS[bday.getMonth()]} · Just for you`;
+  $(".finale .eyebrow").textContent = `${String(bday.getDate()).padStart(2, "0")} · ${String(bday.getMonth() + 1).padStart(2, "0")} · always`;
+  $("#paperDate").textContent = `${bday.getDate()} ${MONTHS[bday.getMonth()]} ${bday.getFullYear()}`;
+  $("#signName").textContent = C.fromName || "Aapka best friend";
+  if (C.letterSign) $("#signLine").textContent = C.letterSign;
+  if (C.usNote) $("#usNote").innerHTML = C.usNote;
+  $("#finaleTitle").textContent = C.finale.title;
+  $("#finaleLine").textContent = C.finale.line;
+  if (C.usPhotos[0]) $("#finalePhoto").src = C.usPhotos[0].src;
+
+  /* ---------- toast ---------- */
+  let toastT;
+  function toast(msg, ms = 3200) {
+    const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), ms);
+  }
+
+  /* ---------- preload ---------- */
+  const srcs = [...C.herPhotos.map((p) => p.src), ...C.usPhotos.map((p) => p.src)];
+  let done = 0;
+  const setPct = () => {
+    const p = Math.round((done / (srcs.length + 1)) * 100);
+    $("#loaderFill").style.width = p + "%"; $("#loaderPct").textContent = p + "%";
+  };
+  const loadImg = (src) => new Promise((res) => {
+    const im = new Image();
+    im.onload = () => { done++; setPct(); res(im); };
+    im.onerror = () => { done++; setPct(); res(null); };
+    im.src = src;
+  });
+  const fonts = document.fonts
+    ? Promise.race([
+        Promise.all([
+          document.fonts.load('400 80px "Great Vibes"'),
+          document.fonts.load('italic 500 80px "Playfair Display"'),
+          document.fonts.load('700 40px "Caveat"'),
+          document.fonts.load('400 20px "Poppins"')
+        ]),
+        new Promise((r) => setTimeout(r, 4000))
+      ]).catch(() => {})
+    : Promise.resolve();
+
+  Promise.all([Promise.all(C.herPhotos.map((p) => loadImg(p.src))), Promise.all(C.usPhotos.map((p) => loadImg(p.src))), fonts]).then(([her]) => {
+    done++; setPct();
+    const herOk = her.map((im, i) => ({ im, i })).filter((x) => x.im);
+    herIndexMap = herOk.map((x) => x.i);
+    Scenes.gallery.build(herOk.map((x) => x.im));
+    Scenes.start();
+    Scenes.hero.form();
+    setTimeout(() => {
+      $("#loader").classList.add("done");
+      $("#gate").classList.add("show");
+    }, 500);
+    if (location.protocol === "file:") {
+      setTimeout(() => toast("Tip: open this through http://localhost (XAMPP) or a hosted link for the best experience.", 6000), 1500);
+    }
+  });
+  let herIndexMap = [];
+
+  /* ---------- gate ---------- */
+  $("#gateBtn").addEventListener("click", () => {
+    S.init(); S.startMusic(); S.chime();
+    $("#musicBtn").classList.add("on");
+    $("#gate").classList.add("gone");
+    document.body.classList.remove("locked");
+    document.body.classList.add("started");
+    Scenes.hero.reveal();
+    setTimeout(() => {
+      burstConfetti(0.5, 0.65, 120);
+    }, 2200);
+  });
+
+  /* ---------- music ---------- */
+  $("#musicBtn").addEventListener("click", () => {
+    const on = S.toggle();
+    $("#musicBtn").classList.toggle("on", on);
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (!S.ctx) return;
+    if (document.hidden) { S.ctx.suspend(); S.song && S.song.pause(); }
+    else { S.ctx.resume(); if (S.musicOn && S.song) S.song.play().catch(() => {}); }
+  });
+
+  /* ---------- countdown ---------- */
+  const cd = $("#countdown");
+  function tick() {
+    const now = new Date(), start = bday.getTime(), end = start + 864e5;
+    if (now < start) {
+      let s = Math.floor((start - now) / 1000);
+      const d = Math.floor(s / 86400); s -= d * 86400;
+      const h = Math.floor(s / 3600); s -= h * 3600;
+      const m = Math.floor(s / 60); s -= m * 60;
+      if (!cd.dataset.mode) {
+        cd.dataset.mode = "count";
+        cd.innerHTML = ["Days", "Hours", "Minutes", "Seconds"].map((l) => `<div class="cd-box"><b>00</b><small>${l}</small></div>`).join("");
+      }
+      [d, h, m, s].forEach((v, i) => (cd.children[i].firstChild.textContent = String(v).padStart(2, "0")));
+    } else if (now < end) {
+      if (cd.dataset.mode !== "today") { cd.dataset.mode = "today"; cd.innerHTML = `<div class="cd-today">🎂 It's your day today, ${C.name}!</div>`; }
+    } else if (cd.dataset.mode !== "after") {
+      cd.dataset.mode = "after"; cd.innerHTML = `<div class="cd-today">✨ Happy Birthday, once again ✨</div>`;
+    }
+  }
+  tick(); setInterval(tick, 1000);
+
+  /* ---------- reveal on scroll + dots ---------- */
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.15 });
+  $$(".reveal").forEach((e) => io.observe(e));
+
+  const sections = $$("[data-dot]");
+  const dots = $("#dots");
+  sections.forEach((s) => {
+    const a = document.createElement("a"); a.href = "#" + s.id; a.innerHTML = `<span>${s.dataset.dot}</span>`;
+    a.setAttribute("aria-label", s.dataset.dot);
+    dots.appendChild(a);
+  });
+  const dio = new IntersectionObserver((es) => es.forEach((e) => {
+    if (e.isIntersecting) {
+      const i = sections.indexOf(e.target);
+      $$("a", dots).forEach((a, k) => a.classList.toggle("active", k === i));
+    }
+  }), { rootMargin: "-45% 0px -45% 0px" });
+  sections.forEach((s) => dio.observe(s));
+
+  /* ---------- chapter 1: photo ring ---------- */
+  const cap = $("#ringCaption");
+  let capT;
+  Scenes.gallery.onFront = (i) => {
+    const p = C.herPhotos[herIndexMap[i]];
+    cap.classList.add("fade");
+    clearTimeout(capT);
+    capT = setTimeout(() => { cap.textContent = p ? p.caption : ""; cap.classList.remove("fade"); }, 250);
+  };
+  Scenes.gallery.onPick = (i) => { S.chime(); openLightbox(C.herPhotos, herIndexMap[i]); };
+  $("#ringPrev").addEventListener("click", () => { Scenes.gallery.go(-1); S.chime(0.9); });
+  $("#ringNext").addEventListener("click", () => { Scenes.gallery.go(1); S.chime(1.1); });
+
+  /* ---------- chapter 2: thank-you lines ---------- */
+  const tl = $("#thanksLines");
+  C.thankYouLines.forEach((l) => { const p = document.createElement("p"); p.textContent = l; tl.appendChild(p); });
+  const lines = $$("p", tl);
+  const thanks = $("#thanks");
+  let lastOn = -1;
+  function onScrollThanks() {
+    const r = thanks.getBoundingClientRect();
+    const prog = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight)));
+    let on = -1;
+    lines.forEach((p, i) => { const show = prog > (i / lines.length) * 0.9 + 0.02; p.classList.toggle("on", show); if (show) on = i; });
+    if (on > lastOn && on >= 0) S.chime(0.8 + on * 0.08);
+    lastOn = on;
+  }
+  addEventListener("scroll", onScrollThanks, { passive: true });
+
+  /* ---------- chapter 3: us polaroids ---------- */
+  const pol = $("#polaroids");
+  C.usPhotos.forEach((p, i) => {
+    const d = document.createElement("div");
+    d.className = "polaroid";
+    d.style.setProperty("--r", (i % 2 ? -1 : 1) * (1.5 + Math.random() * 1.5) + "deg");
+    d.innerHTML = `
+      <span class="pin"></span>
+      <div class="pcard">
+        <div class="pface pfront"><img src="${p.src}" alt="Us" loading="lazy"><div class="pcap">${p.caption}</div></div>
+        <div class="pface pback"><span class="heart-stamp">❤</span><p>${p.back || p.caption}</p><span class="zoom">View larger</span></div>
+      </div>`;
+    $(".pcard", d).addEventListener("click", (e) => {
+      if (e.target.classList.contains("zoom")) { e.stopPropagation(); openLightbox(C.usPhotos, i); return; }
+      d.classList.toggle("flipped"); S.chime(d.classList.contains("flipped") ? 1.1 : 0.9);
+    });
+    pol.appendChild(d);
+  });
+  const bulbs = $("#bulbs");
+  for (let i = 0; i <= 24; i++) {
+    const x = i / 24;
+    // follows the SVG path roughly: M0,20 Q250,110 500,60 T1000,30 (viewBox height 120)
+    const y = x < 0.5 ? quad(20, 110, 60, x * 2) : quad(60, 10, 30, (x - 0.5) * 2);
+    const b = document.createElement("span"); b.className = "bulb";
+    b.style.left = x * 100 + "%"; b.style.top = (y / 120) * 100 + "%"; b.style.animationDelay = (Math.random() * 2.4).toFixed(2) + "s";
+    bulbs.appendChild(b);
+  }
+  function quad(a, b, c, t) { return (1 - t) * (1 - t) * a + 2 * (1 - t) * t * b + t * t * c; }
+
+  /* ---------- lightbox ---------- */
+  let lbList = [], lbIdx = 0;
+  const lb = $("#lightbox");
+  function showLb() {
+    const p = lbList[lbIdx]; if (!p) return;
+    $("#lbImg").src = p.src; $("#lbCap").textContent = p.caption;
+  }
+  function openLightbox(list, i) { lbList = list; lbIdx = i; showLb(); lb.classList.add("show"); }
+  const lbGo = (d) => { lbIdx = (lbIdx + d + lbList.length) % lbList.length; showLb(); S.chime(1 + d * 0.05); };
+  $("#lbClose").addEventListener("click", () => lb.classList.remove("show"));
+  $("#lbPrev").addEventListener("click", () => lbGo(-1));
+  $("#lbNext").addEventListener("click", () => lbGo(1));
+  lb.addEventListener("click", (e) => { if (e.target === lb) lb.classList.remove("show"); });
+  let sx = null;
+  lb.addEventListener("touchstart", (e) => (sx = e.touches[0].clientX), { passive: true });
+  lb.addEventListener("touchend", (e) => { if (sx === null) return; const dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 50) lbGo(dx < 0 ? 1 : -1); sx = null; });
+  addEventListener("keydown", (e) => {
+    if (lb.classList.contains("show")) {
+      if (e.key === "Escape") lb.classList.remove("show");
+      if (e.key === "ArrowRight") lbGo(1);
+      if (e.key === "ArrowLeft") lbGo(-1);
+    } else if (e.key === "Escape") { closeLetter(); }
+  });
+
+  /* ---------- chapter 4: cake ---------- */
+  const cakeMsg = $("#cakeMsg");
+  let micStream = null, micRaf = 0;
+  function stopMic() {
+    cancelAnimationFrame(micRaf);
+    if (micStream) micStream.getTracks().forEach((t) => t.stop());
+    micStream = null;
+  }
+  $("#micBtn").addEventListener("click", async () => {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast("The mic isn't available here. Tap the candles or press 'Blow them all out' 🙂"); return; }
+    try {
+      S.init();
+      micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false } });
+      const src = S.ctx.createMediaStreamSource(micStream);
+      const an = S.ctx.createAnalyser(); an.fftSize = 1024; src.connect(an);
+      const buf = new Float32Array(an.fftSize);
+      let loud = 0, last = 0;
+      toast("Now blow into the mic! 🌬️", 4000);
+      const loop = (now) => {
+        an.getFloatTimeDomainData(buf);
+        let sum = 0; for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+        const rms = Math.sqrt(sum / buf.length);
+        loud = rms > 0.09 ? loud + 1 : Math.max(0, loud - 1);
+        if (loud > 4 && now - last > 170) { Scenes.cake.blowOne(); last = now; }
+        if (Scenes.cake.lit() > 0) micRaf = requestAnimationFrame(loop); else stopMic();
+      };
+      micRaf = requestAnimationFrame(loop);
+    } catch (e) {
+      toast("No mic permission. No problem, just tap the candles 🕯️", 4000);
+    }
+  });
+  $("#blowBtn").addEventListener("click", () => Scenes.cake.blowAll());
+  Scenes.cake.onAllOut = () => {
+    stopMic();
+    $("#micBtn").classList.add("hidden"); $("#blowBtn").classList.add("hidden");
+    $("#cakeLead").textContent = "Your wish will come true. 🤞";
+    const ms = S.happyBirthday();
+    burstConfetti(0.5, 0.6, 180);
+    setTimeout(() => burstConfetti(0.2, 0.7, 80), 400);
+    setTimeout(() => burstConfetti(0.8, 0.7, 80), 700);
+    typeInto(cakeMsg, `Happy Birthday, ${C.name}! 🎉`);
+    setTimeout(() => $("#cutBtn").classList.remove("hidden"), Math.min(ms, 4000));
+  };
+  $("#cutBtn").addEventListener("click", () => {
+    $("#cutBtn").classList.add("hidden");
+    Scenes.cake.cut();
+    typeInto(cakeMsg, "Just a second...");
+  });
+  Scenes.cake.onCut = () => {
+    typeInto(cakeMsg, "The first slice is always yours 🍰");
+    burstConfetti(0.5, 0.55, 90);
+    S.chime(1.2);
+  };
+
+  function typeInto(el, str, speed = 40) {
+    clearInterval(el._t); el.textContent = "";
+    const chars = [...str]; let i = 0;
+    el._t = setInterval(() => { el.textContent += chars[i++] || ""; if (i >= chars.length) clearInterval(el._t); }, speed);
+  }
+
+  /* ---------- chapter 5: letter ---------- */
+  const env = $("#envelope"), overlay = $("#letterOverlay"), body = $("#paperBody");
+  let typed = false, typing = false, skip = false;
+  function openLetter() {
+    if (!env.classList.contains("open")) {
+      env.classList.add("open"); S.chime(0.9);
+      setTimeout(showLetter, 1500);
+    } else showLetter();
+  }
+  function showLetter() {
+    overlay.classList.add("show");
+    if (!typed && !typing) typeLetter();
+  }
+  function closeLetter() { overlay.classList.remove("show"); }
+  env.addEventListener("click", openLetter);
+  env.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openLetter(); } });
+  $("#letterClose").addEventListener("click", (e) => { e.stopPropagation(); closeLetter(); });
+  overlay.addEventListener("click", (e) => { if (e.target === overlay) closeLetter(); });
+  $("#paper").addEventListener("click", (e) => { if (typing && e.target.id !== "letterClose") skip = true; });
+
+  async function typeLetter() {
+    typing = true; skip = false;
+    body.innerHTML = "";
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    for (const para of C.letter) {
+      const p = document.createElement("p"); p.className = "typing"; body.appendChild(p);
+      const chars = [...para];
+      for (let i = 0; i < chars.length; i++) {
+        if (skip) { p.textContent = para; break; }
+        p.textContent += chars[i];
+        if (i % 6 === 0) p.scrollIntoView({ block: "nearest" });
+        await wait(chars[i] === "." || chars[i] === "," ? 140 : 26);
+      }
+      p.classList.remove("typing");
+      if (!skip) await wait(350);
+    }
+    $("#paperSign").classList.add("show");
+    $("#paperSkip").style.display = "none";
+    typing = false; typed = true;
+    S.chime(1.1);
+    burstHearts();
+  }
+
+  /* ---------- chapter 6: gift + finale ---------- */
+  $("#giftBtn").addEventListener("click", () => Scenes.gift.open());
+  Scenes.gift.onOpen = () => {
+    $("#giftBtn").classList.add("hidden");
+    setTimeout(showFinale, 2600); // let the rising 3D heart be seen first
+  };
+  let finaleShown = false;
+  function showFinale() {
+    const f = $("#finale");
+    f.classList.add("show");
+    gsap.fromTo(".f-item", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 1.2, stagger: 0.22, ease: "power3.out", delay: 0.4 });
+    fireworks.run(14000);
+    if (!finaleShown) {
+      finaleShown = true;
+      setTimeout(() => S.happyBirthday(), 900);
+    }
+    burstConfetti(0.5, 0.4, 200);
+  }
+  $("#finale").addEventListener("click", (e) => {
+    if (e.target.closest("button")) return;
+    fireworks.burst(e.clientX, e.clientY);
+  });
+  $("#moreFireworks").addEventListener("click", () => fireworks.run(8000, true));
+  $("#replayBtn").addEventListener("click", () => { scrollTo(0, 0); location.reload(); });
+  $("#finaleClose").addEventListener("click", () => $("#finale").classList.remove("show"));
+
+  /* ---------- confetti ---------- */
+  function burstConfetti(x, y, n) {
+    if (typeof confetti !== "function") return;
+    confetti({ particleCount: n, spread: 90, startVelocity: 42, origin: { x, y }, colors: ["#ff5c8a", "#ffc8d9", "#f6d28b", "#ffffff", "#ff8fb1"], ticks: 260, zIndex: 75, scalar: 1.05 });
+  }
+  function burstHearts() {
+    if (typeof confetti !== "function" || !confetti.shapeFromText) return;
+    const heart = confetti.shapeFromText({ text: "❤️", scalar: 2 });
+    confetti({ shapes: [heart], scalar: 2, particleCount: 40, spread: 120, startVelocity: 35, origin: { x: 0.5, y: 0.6 }, zIndex: 90, ticks: 220 });
+  }
+
+  /* ---------- fireworks (2D overlay) ---------- */
+  const fireworks = (() => {
+    const cv = $("#fx"), g = cv.getContext("2d");
+    const DPR = Math.min(devicePixelRatio || 1, 2);
+    let W = 0, H = 0, parts = [], rockets = [], until = 0, raf = 0, nextLaunch = 0, lastBoom = 0;
+    const COLORS = ["#ff5c8a", "#ffc8d9", "#f6d28b", "#ffffff", "#ff8fb1", "#c9a7ff", "#ffd59e"];
+    function size() { W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; g.setTransform(DPR, 0, 0, DPR, 0, 0); }
+    size(); addEventListener("resize", size);
+    function explode(x, y) {
+      const heart = Math.random() < 0.35, col = COLORS[(Math.random() * COLORS.length) | 0], col2 = COLORS[(Math.random() * COLORS.length) | 0];
+      const n = heart ? 90 : 110;
+      for (let i = 0; i < n; i++) {
+        let vx, vy;
+        if (heart) {
+          const t = (i / n) * Math.PI * 2;
+          vx = 16 * Math.pow(Math.sin(t), 3) * 0.32;
+          vy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 0.32;
+        } else {
+          const a = Math.random() * Math.PI * 2, s = Math.random() * 6 + 1.5;
+          vx = Math.cos(a) * s; vy = Math.sin(a) * s;
+        }
+        parts.push({ x, y, vx, vy, life: 1, decay: 0.008 + Math.random() * 0.01, c: i % 3 ? col : col2, s: Math.random() * 1.6 + 1.2 });
+      }
+      const now = performance.now();
+      if (now - lastBoom > 120) { S.boom(); lastBoom = now; }
+    }
+    function launch(tx, ty) {
+      const x = tx !== undefined ? tx : W * (0.15 + Math.random() * 0.7);
+      rockets.push({ x, y: H + 10, tx: x + (Math.random() - 0.5) * 60, ty: ty !== undefined ? ty : H * (0.12 + Math.random() * 0.35), sp: 0.035 + Math.random() * 0.015, t: 0, sx: x });
+    }
+    function loop(now) {
+      raf = requestAnimationFrame(loop);
+      g.globalCompositeOperation = "destination-out";
+      g.fillStyle = "rgba(0,0,0,0.2)"; g.fillRect(0, 0, W, H);
+      g.globalCompositeOperation = "lighter";
+      if (now < until && now > nextLaunch) { launch(); nextLaunch = now + 300 + Math.random() * 500; }
+      for (let i = rockets.length - 1; i >= 0; i--) {
+        const r = rockets[i]; r.t += r.sp;
+        const e = 1 - Math.pow(1 - Math.min(1, r.t), 3);
+        const x = r.sx + (r.tx - r.sx) * e, y = (H + 10) + (r.ty - H - 10) * e;
+        g.fillStyle = "#ffe9c2"; g.beginPath(); g.arc(x, y, 2, 0, Math.PI * 2); g.fill();
+        if (r.t >= 1) { explode(x, y); rockets.splice(i, 1); }
+      }
+      for (let i = parts.length - 1; i >= 0; i--) {
+        const p = parts[i];
+        p.vx *= 0.985; p.vy = p.vy * 0.985 + 0.05; p.x += p.vx; p.y += p.vy; p.life -= p.decay;
+        if (p.life <= 0) { parts.splice(i, 1); continue; }
+        g.globalAlpha = Math.max(0, p.life); g.fillStyle = p.c;
+        g.beginPath(); g.arc(p.x, p.y, p.s, 0, Math.PI * 2); g.fill();
+      }
+      g.globalAlpha = 1;
+      if (now > until && !parts.length && !rockets.length) { cancelAnimationFrame(raf); raf = 0; g.clearRect(0, 0, W, H); }
+    }
+    function ensure() { if (!raf) raf = requestAnimationFrame(loop); }
+    return {
+      run(ms, quick) { until = Math.max(until, performance.now() + ms); if (quick) for (let i = 0; i < 4; i++) setTimeout(() => launch(), i * 160); ensure(); },
+      burst(x, y) { launch(x, y); ensure(); }
+    };
+  })();
+})();

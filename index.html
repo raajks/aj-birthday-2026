@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#07040f">
+  <title>Happy Birthday ❤️</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💖</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Caveat:wght@500;700&family=Playfair+Display:ital,wght@0,500;0,700;1,500;1,700&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="locked">
+
+  <!-- 3D world (one WebGL canvas renders every 3D scene) -->
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <!-- LOADER -->
+  <div id="loader" class="loader">
+    <div class="loader-heart">❤</div>
+    <p class="loader-text">Preparing something special...</p>
+    <div class="loader-bar"><span id="loaderFill"></span></div>
+    <p class="loader-pct" id="loaderPct">0%</p>
+  </div>
+
+  <!-- GATE -->
+  <div id="gate" class="gate">
+    <div class="gate-inner">
+      <p class="gate-eyebrow">A little surprise</p>
+      <h1 class="gate-title">Made just for <em>you</em></h1>
+      <p class="gate-sub">Put on your headphones and turn the volume up 🎧</p>
+      <button id="gateBtn" class="btn btn-glow">
+        <span>Open it</span><span class="btn-heart">❤</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="brand"><span class="brand-heart">❤</span> <span id="brandName">for you</span></div>
+    <button id="musicBtn" class="music-btn" aria-label="Music on/off">
+      <span class="eq"><i></i><i></i><i></i><i></i></span>
+      <span class="music-label">Music</span>
+    </button>
+  </header>
+
+  <nav class="dots" id="dots" aria-label="Sections"></nav>
+
+  <main>
+    <!-- HERO -->
+    <section id="hero" class="hero" data-dot="Start">
+      <div class="stage stage-hero" data-scene="hero" aria-label="3D heart"></div>
+      <div class="hero-top">
+        <p class="eyebrow" id="heroEyebrow">Just for you</p>
+      </div>
+      <div class="hero-bottom">
+        <div class="countdown" id="countdown"></div>
+        <p class="hero-hint">Tap the sparkles ✨</p>
+        <div class="scroll-cue"><span></span>Scroll down</div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 1: HER -->
+    <section id="her" class="chapter" data-dot="You">
+      <div class="chapter-head reveal">
+        <p class="eyebrow">Chapter 01</p>
+        <h2 class="script-title">You</h2>
+        <p class="lead">A few pictures of the most wonderful person I know</p>
+      </div>
+      <div class="ring-wrap">
+        <div class="stage stage-ring" data-scene="gallery" aria-label="3D photo ring"></div>
+        <button class="ring-arrow left" id="ringPrev" aria-label="Previous">‹</button>
+        <button class="ring-arrow right" id="ringNext" aria-label="Next">›</button>
+      </div>
+      <p class="ring-caption reveal" id="ringCaption">&nbsp;</p>
+      <p class="hint reveal">Drag to spin · tap a photo</p>
+    </section>
+
+    <!-- CHAPTER 2: THANK YOU -->
+    <section id="thanks" class="thanks" data-dot="Thank you">
+      <div class="thanks-sticky">
+        <p class="eyebrow">Chapter 02 · Things I never quite said out loud</p>
+        <div class="thanks-lines" id="thanksLines"></div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 3: US -->
+    <section id="us" class="chapter us" data-dot="Us">
+      <div class="us-glow" aria-hidden="true"></div>
+      <div class="chapter-head reveal">
+        <p class="eyebrow">Chapter 03</p>
+        <h2 class="script-title">Us</h2>
+        <p class="lead">A few moments I never want to forget</p>
+      </div>
+      <div class="string-wall reveal" id="stringWall">
+        <svg class="string-line" viewBox="0 0 1000 120" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0,20 Q250,110 500,60 T1000,30" />
+        </svg>
+        <div class="bulbs" id="bulbs" aria-hidden="true"></div>
+        <div class="polaroids" id="polaroids"></div>
+      </div>
+      <p class="hint reveal">Tap a photo, there's a note on the back 💌</p>
+      <div class="us-note reveal">
+        <span class="quote-mark">“</span>
+        <p id="usNote"></p>
+      </div>
+    </section>
+
+    <!-- CHAPTER 4: CAKE -->
+    <section id="cake" class="chapter" data-dot="Cake">
+      <div class="chapter-head reveal">
+        <p class="eyebrow">Chapter 04 · Wish time</p>
+        <h2 class="serif-title">Close your eyes, <em>make a wish</em></h2>
+        <p class="lead" id="cakeLead">Then blow out the candles. Tap them one by one, or blow into the mic 🌬️</p>
+      </div>
+      <div class="stage stage-cake" data-scene="cake" aria-label="3D birthday cake"></div>
+      <div class="cake-actions">
+        <button class="btn" id="micBtn"><span>🎤</span><span>Blow with the mic</span></button>
+        <button class="btn btn-ghost" id="blowBtn"><span>🌬️</span><span>Blow them all out</span></button>
+        <button class="btn btn-glow hidden" id="cutBtn"><span>🔪</span><span>Cut the cake</span></button>
+      </div>
+      <p class="cake-msg" id="cakeMsg"></p>
+    </section>
+
+    <!-- CHAPTER 5: LETTER -->
+    <section id="letter" class="chapter" data-dot="Letter">
+      <div class="chapter-head reveal">
+        <p class="eyebrow">Chapter 05</p>
+        <h2 class="serif-title">A letter, <em>just for you</em></h2>
+      </div>
+      <div class="envelope-stage reveal">
+        <div class="envelope" id="envelope" role="button" tabindex="0" aria-label="Open the letter">
+          <div class="env-back"></div>
+          <div class="env-paper"><span>Dear <b class="js-name">you</b>...</span></div>
+          <div class="env-front"></div>
+          <div class="env-flap"></div>
+          <div class="seal">❤</div>
+        </div>
+        <p class="hint">Tap the seal</p>
+      </div>
+    </section>
+
+    <!-- CHAPTER 6: GIFT -->
+    <section id="gift" class="chapter" data-dot="Gift">
+      <div class="chapter-head reveal">
+        <p class="eyebrow">Chapter 06 · One last surprise</p>
+        <h2 class="serif-title">A gift, <em>just for you</em></h2>
+        <p class="lead">Tap the box...</p>
+      </div>
+      <div class="stage stage-gift" data-scene="gift" aria-label="3D gift box"></div>
+      <div class="cake-actions">
+        <button class="btn btn-glow" id="giftBtn"><span>🎁</span><span>Open the gift</span></button>
+      </div>
+    </section>
+
+    <footer class="footer">Made with a lot of care, just for <b class="js-name">you</b> ❤</footer>
+  </main>
+
+  <!-- LETTER PAPER -->
+  <div class="letter-overlay" id="letterOverlay">
+    <article class="paper" id="paper">
+      <button class="close-x" id="letterClose" aria-label="Close">×</button>
+      <p class="paper-date" id="paperDate"></p>
+      <h3 class="paper-salute">Dear <span class="js-name">you</span>,</h3>
+      <div class="paper-body" id="paperBody"></div>
+      <div class="paper-sign" id="paperSign">
+        <p id="signLine">Hamesha saath,</p>
+        <p class="sign-name" id="signName">Aapka best friend</p>
+      </div>
+      <p class="paper-skip" id="paperSkip">tap to read faster</p>
+    </article>
+  </div>
+
+  <!-- LIGHTBOX -->
+  <div class="lightbox" id="lightbox">
+    <button class="close-x" id="lbClose" aria-label="Close">×</button>
+    <button class="lb-nav prev" id="lbPrev" aria-label="Previous">‹</button>
+    <figure>
+      <img id="lbImg" alt="">
+      <figcaption id="lbCap"></figcaption>
+    </figure>
+    <button class="lb-nav next" id="lbNext" aria-label="Next">›</button>
+  </div>
+
+  <!-- FINALE -->
+  <div class="finale" id="finale">
+    <button class="close-x" id="finaleClose" aria-label="Close">×</button>
+    <div class="finale-inner">
+      <p class="eyebrow f-item">07 · 12 · always</p>
+      <h2 class="finale-title f-item" id="finaleTitle">Happy Birthday</h2>
+      <p class="finale-name f-item js-name">you</p>
+      <div class="finale-photo f-item">
+        <img id="finalePhoto" alt="Us">
+        <span class="tape"></span>
+      </div>
+      <p class="finale-line f-item" id="finaleLine"></p>
+      <div class="finale-actions f-item">
+        <button class="btn btn-glow" id="moreFireworks"><span>🎆</span><span>More fireworks</span></button>
+        <button class="btn btn-ghost" id="replayBtn"><span>↺</span><span>Watch again</span></button>
+      </div>
+      <p class="finale-tip f-item">Tap anywhere on the screen ✨</p>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="assets/three.min.js"></script>
+  <script src="assets/gsap.min.js"></script>
+  <script src="assets/confetti.min.js"></script>
+  <script src="config.js"></script>
+  <script src="audio.js"></script>
+  <script src="scenes.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
