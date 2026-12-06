@@ -55,7 +55,7 @@ window.BIRTHDAY = {
       { src: "assets/photos/dayout/day-01.jpg", tag: "Shopping", caption: "The day began with a mirror selfie at the mall 🛍️" },
       { src: "assets/photos/dayout/day-02.jpg", tag: "Hangout", caption: "Two happy faces, zero plans, one perfect day." },
       { src: "assets/photos/dayout/day-03.jpg", tag: "Selfie", caption: "That fancy ceiling deserved a selfie... and so did we 😄" },
-      { src: "assets/photos/dayout/day-04.jpg", tag: "Food", caption: "And of course, the best part: the food! 🍔" }
+      { src: "assets/photos/dayout/day-04-food.jpg", tag: "Food", caption: "And of course, the best part: the food! 🍔" }
     ],
     note: "One simple day out, and a memory I'll keep <em>forever</em> 💙"
   },
