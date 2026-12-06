@@ -13,7 +13,7 @@
 
   /* ---------- text fill-ins ---------- */
   const WISH = C.wishName || C.name; // name used in every "Happy Birthday, ..." line
-  document.title = `Happy Birthday ${WISH} ❤️`;
+  document.title = `Happy Birthday ${WISH}`;
   $$(".js-name").forEach((e) => (e.textContent = C.name));
   $$(".js-wish").forEach((e) => (e.textContent = WISH));
   $("#gateImg").src = C.gatePhoto || (C.herPhotos[0] && C.herPhotos[0].src) || C.portrait;
