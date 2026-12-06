@@ -422,3 +422,43 @@ body.started .hero-top, body.started .hero-bottom { opacity: 1; }
 @keyframes tbStamp { from { opacity: 0; transform: rotate(12deg) scale(3); } to { opacity: 1; transform: rotate(12deg) scale(1); } }
 @keyframes tbTicker { to { transform: translateX(-100%); } }
 @keyframes tbGrain { 0% { transform: translate(0, 0); } 25% { transform: translate(-5%, 3%); } 50% { transform: translate(4%, -4%); } 75% { transform: translate(-3%, -2%); } }
+/* ---------- our day out: a pile of printed photos ---------- */
+.dayout { overflow: hidden; }
+.do-glow { position: absolute; left: 50%; top: 40%; width: 900px; height: 900px; transform: translate(-50%, -50%); pointer-events: none;
+  background: radial-gradient(circle, rgba(74,144,226,.22), rgba(255,92,138,.08) 40%, transparent 65%); }
+.do-route { position: relative; z-index: 2; display: flex; justify-content: center; align-items: flex-start; gap: 0; margin: 34px auto 6px; max-width: 520px; }
+.do-stop { position: relative; flex: 1; display: grid; justify-items: center; gap: 8px; color: var(--muted); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; cursor: pointer; }
+.do-stop::before { content: ""; position: absolute; top: 7px; left: -50%; right: 50%; height: 2px; background: repeating-linear-gradient(90deg, rgba(255,255,255,.35) 0 6px, transparent 6px 12px); }
+.do-stop:first-child::before { display: none; }
+.do-stop i { position: relative; z-index: 1; width: 16px; height: 16px; border-radius: 50%; background: #1b0c2c; border: 2px solid rgba(255,255,255,.4); transition: all .4s var(--ease); }
+.do-stop.done i { background: #6fa8ff; border-color: #6fa8ff; }
+.do-stop.on i { background: #fff; border-color: #6fa8ff; box-shadow: 0 0 0 5px rgba(111,168,255,.25), 0 0 18px #6fa8ff; transform: scale(1.15); }
+.do-stop.on { color: #fff; }
+.do-stage { position: relative; z-index: 2; height: min(78vh, 560px); max-width: 640px; margin: 18px auto 0; touch-action: pan-y; }
+.do-card { position: absolute; left: 50%; top: 50%; padding: 10px 10px 12px; background: #fdf8f1; border-radius: 6px;
+  box-shadow: 0 22px 50px rgba(0,0,0,.55); cursor: grab; user-select: none; -webkit-user-select: none;
+  transition: transform .7s cubic-bezier(.2,.9,.25,1), opacity .5s; will-change: transform; }
+.do-card .ph { position: relative; overflow: hidden; border-radius: 3px; width: 100%; height: 100%; background: #222; }
+.do-card .ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.do-card.dragging { transition: none; cursor: grabbing; }
+.do-card.out { opacity: 0; }
+.do-bar { position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; gap: 18px; max-width: 560px; margin: 22px auto 0; }
+.do-nav { width: 46px; height: 46px; flex: none; border-radius: 50%; font-size: 26px; line-height: 1; background: var(--glass); border: 1px solid var(--glass-line); transition: background .3s, transform .3s; }
+.do-nav:hover { background: rgba(111,168,255,.25); transform: scale(1.06); }
+.do-info { flex: 1; min-height: 74px; }
+.do-count { font-size: 11px; letter-spacing: .3em; color: #8fbaff; font-weight: 600; }
+.do-cap { margin-top: 6px; font-family: var(--serif); font-style: italic; font-size: clamp(17px, 2.4vw, 22px); line-height: 1.35; transition: opacity .35s; }
+.do-cap.fade { opacity: 0; }
+.do-note { position: relative; z-index: 2; margin: 40px auto 0; max-width: 620px; font-family: var(--serif); font-style: italic; font-size: clamp(20px, 3vw, 28px); line-height: 1.4; }
+.do-note em { color: #8fbaff; }
+
+/* ---------- little moments: collage ---------- */
+.mo-wall { position: relative; z-index: 2; columns: 2; column-gap: 14px; max-width: 1040px; margin: 46px auto 0; text-align: left; }
+@media (min-width: 820px) { .mo-wall { columns: 3; column-gap: 26px; } }
+.mo-item { break-inside: avoid; display: block; width: 100%; margin: 0 0 18px; padding: 8px 8px 10px; background: #fdf8f1; color: #4a2a3a; border-radius: 5px;
+  box-shadow: 0 16px 34px rgba(0,0,0,.45); cursor: zoom-in; text-align: left;
+  opacity: 0; transform: translateY(50px) rotate(var(--r, 0deg)) scale(.92); transition: opacity 1s var(--ease), transform 1s var(--ease); }
+.mo-item.in { opacity: 1; transform: rotate(var(--r, 0deg)); }
+.mo-item:hover { transform: rotate(0deg) scale(1.03); z-index: 3; position: relative; }
+.mo-item img { display: block; width: 100%; height: auto; border-radius: 3px; }
+.mo-item span { display: block; padding: 8px 4px 0; font-family: var(--hand); font-size: clamp(17px, 2vw, 21px); line-height: 1.15; }

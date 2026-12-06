@@ -5,3 +5,6 @@ _old_version/
 node_modules/
 .DS_Store
 Thumbs.db
+
+# original photos as copied from the phone (optimised, rotated copies live in dayout/ and moments/)
+assets/photos/us2/

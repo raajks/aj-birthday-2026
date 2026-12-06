@@ -254,6 +254,123 @@
     });
   }
 
+  /* ---------- our day out: swipeable pile of photos ---------- */
+  const DO = C.dayOut;
+  if (!DO || !DO.photos || !DO.photos.length) { $("#dayout") && $("#dayout").remove(); }
+  else {
+    const stage = $("#doStage"), photos = DO.photos, n = photos.length;
+    const tilt = [-4, 5, -7, 3, -2, 6, -5];
+    let order = photos.map((_, i) => i);
+    $("#doNote").innerHTML = DO.note || "";
+    $("#doRoute").innerHTML = photos.map((p, i) => `<div class="do-stop" data-i="${i}"><i></i>${p.tag || ""}</div>`).join("");
+    const cards = photos.map((p, i) => {
+      const c = document.createElement("div");
+      c.className = "do-card";
+      c.innerHTML = `<div class="ph"><img src="${p.src}" alt="" draggable="false"></div>`;
+      c.dataset.a = "1";
+      const im = c.querySelector("img");
+      const setA = () => { if (im.naturalWidth) { c.dataset.a = String(im.naturalWidth / im.naturalHeight); layout(); } };
+      im.complete ? requestAnimationFrame(setA) : im.addEventListener("load", setA);
+      stage.appendChild(c);
+      return c;
+    });
+    function size(c) {
+      const W = stage.clientWidth, H = stage.clientHeight, a = +c.dataset.a || 1;
+      let w = Math.min(W * 0.9, 560), h = w / a;
+      if (h > H * 0.86) { h = H * 0.86; w = h * a; }
+      c.style.width = w + 20 + "px"; c.style.height = h + 22 + "px";
+    }
+    function layout() {
+      order.forEach((idx, k) => {
+        const c = cards[idx];
+        size(c);
+        c.style.zIndex = String(100 - k);
+        c.style.transform = `translate(-50%, -50%) translate(${k * 6}px, ${k * 8}px) rotate(${k === 0 ? tilt[idx % tilt.length] * 0.35 : tilt[idx % tilt.length]}deg) scale(${1 - k * 0.035})`;
+        c.style.opacity = k > 3 ? "0" : "1";
+      });
+      const cur = order[0];
+      $("#doCount").textContent = `${String(cur + 1).padStart(2, "0")} / ${String(n).padStart(2, "0")}`;
+      const cap = $("#doCap");
+      if (cap.dataset.i !== String(cur)) {
+        cap.classList.add("fade");
+        setTimeout(() => { cap.textContent = photos[cur].caption || ""; cap.dataset.i = String(cur); cap.classList.remove("fade"); }, 250);
+      }
+      $$(".do-stop", $("#doRoute")).forEach((s, i) => { s.classList.toggle("on", i === cur); s.classList.toggle("done", i < cur); });
+    }
+    let busy = false;
+    function next(dir = 1) {
+      if (busy) return; busy = true;
+      if (dir > 0) {
+        const top = cards[order[0]];
+        top.style.transform = `translate(-50%, -50%) translate(${stage.clientWidth * 0.9}px, -60px) rotate(24deg)`;
+        S.pop();
+        setTimeout(() => { order.push(order.shift()); layout(); busy = false; }, 330);
+      } else {
+        order.unshift(order.pop());
+        const c = cards[order[0]];
+        c.classList.add("dragging");
+        c.style.zIndex = "101";
+        c.style.transform = `translate(-50%, -50%) translate(${-stage.clientWidth * 0.9}px, -60px) rotate(-24deg)`;
+        c.getBoundingClientRect();
+        c.classList.remove("dragging");
+        S.pop();
+        layout(); setTimeout(() => (busy = false), 300);
+      }
+    }
+    function goTo(i) { while (order[0] !== i) order.push(order.shift()); layout(); S.chime(1.1); }
+    $("#doNext").addEventListener("click", () => next(1));
+    $("#doPrev").addEventListener("click", () => next(-1));
+    $("#doRoute").addEventListener("click", (e) => { const s = e.target.closest(".do-stop"); if (s) goTo(+s.dataset.i); });
+    // drag / swipe the top card
+    let drag = null;
+    stage.addEventListener("pointerdown", (e) => {
+      const c = cards[order[0]];
+      if (!c.contains(e.target) || busy) return;
+      drag = { c, x: e.clientX, y: e.clientY, dx: 0, t: performance.now() };
+      c.classList.add("dragging");
+      c.setPointerCapture && c.setPointerCapture(e.pointerId);
+    });
+    stage.addEventListener("pointermove", (e) => {
+      if (!drag) return;
+      drag.dx = e.clientX - drag.x;
+      drag.c.style.transform = `translate(-50%, -50%) translate(${drag.dx}px, ${(e.clientY - drag.y) * 0.2}px) rotate(${drag.dx * 0.06}deg)`;
+    });
+    const endDrag = () => {
+      if (!drag) return;
+      const { c, dx, t } = drag; drag = null;
+      c.classList.remove("dragging");
+      if (Math.abs(dx) > 70) {
+        busy = true;
+        c.style.transform = `translate(-50%, -50%) translate(${Math.sign(dx) * stage.clientWidth * 0.9}px, -40px) rotate(${Math.sign(dx) * 24}deg)`;
+        S.pop();
+        setTimeout(() => { order.push(order.shift()); layout(); busy = false; }, 300);
+      } else if (Math.abs(dx) < 6 && performance.now() - t < 450) next(1);
+      else layout();
+    };
+    stage.addEventListener("pointerup", endDrag);
+    stage.addEventListener("pointercancel", endDrag);
+    stage.addEventListener("dblclick", () => openLightbox(photos, order[0]));
+    addEventListener("resize", layout);
+    layout();
+  }
+
+  /* ---------- little moments: collage ---------- */
+  const MO = C.moments || [];
+  if (!MO.length) { $("#moments") && $("#moments").remove(); }
+  else {
+    const wall = $("#moWall");
+    const rot = [-2.2, 1.8, -1.2, 2.4, -2, 1.2, -1.6, 2];
+    wall.innerHTML = MO.map((p, i) => `<button class="mo-item" style="--r:${rot[i % rot.length]}deg" data-i="${i}"><img src="${p.src}" alt="" loading="lazy"><span>${p.caption || ""}</span></button>`).join("");
+    const mio = new IntersectionObserver((es) => es.forEach((e) => {
+      if (!e.isIntersecting) return;
+      const el = e.target; el.style.transitionDelay = (+el.dataset.i % 3) * 0.12 + "s";
+      el.classList.add("in"); mio.unobserve(el);
+      setTimeout(() => (el.style.transitionDelay = ""), 1400);
+    }), { threshold: 0.12 });
+    $$(".mo-item", wall).forEach((el) => mio.observe(el));
+    wall.addEventListener("click", (e) => { const b = e.target.closest(".mo-item"); if (b) { openLightbox(MO, +b.dataset.i); S.chime(); } });
+  }
+
   /* ---------- chapter 4: cake ---------- */
   const cakeMsg = $("#cakeMsg");
   let micStream = null, micRaf = 0;

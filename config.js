@@ -49,6 +49,28 @@ window.BIRTHDAY = {
     { src: "assets/photos/her/her-14.jpg", caption: "One more flower among the flowers 🌸" }
   ],
 
+  /* ---------- "Our day out": the day we went out (blue shirt day), a swipeable photo pile ---------- */
+  dayOut: {
+    photos: [
+      { src: "assets/photos/dayout/day-01.jpg", tag: "Shopping", caption: "The day began with a mirror selfie at the mall 🛍️" },
+      { src: "assets/photos/dayout/day-02.jpg", tag: "Hangout", caption: "Two happy faces, zero plans, one perfect day." },
+      { src: "assets/photos/dayout/day-03.jpg", tag: "Selfie", caption: "That fancy ceiling deserved a selfie... and so did we 😄" },
+      { src: "assets/photos/dayout/day-04.jpg", tag: "Food", caption: "And of course, the best part: the food! 🍔" }
+    ],
+    note: "One simple day out, and a memory I'll keep <em>forever</em> 💙"
+  },
+
+  /* ---------- "Little moments": everyday memories together (collage) ---------- */
+  moments: [
+    { src: "assets/photos/moments/m-01.jpg", caption: "Campus days and sunny smiles ☀️" },
+    { src: "assets/photos/moments/m-03.jpg", caption: "Lunch breaks were always the best part of the day 🍱" },
+    { src: "assets/photos/moments/m-05.jpg", caption: "Celebrating Independence Day together 🧡🤍💚" },
+    { src: "assets/photos/moments/m-07.jpg", caption: "Cold weather + hot chai = perfect ☕" },
+    { src: "assets/photos/moments/m-02.jpg", caption: "Just another workday... made better with you." },
+    { src: "assets/photos/moments/m-06.jpg", caption: "Winter days, warm smiles ❄️" },
+    { src: "assets/photos/moments/m-04.jpg", caption: "Partners in every deadline 💼" }
+  ],
+
   /* ---------- Funny surprise: a very old photo in a "top secret" file ---------- */
   throwback: {
     src: "assets/photos/throwback.jpg",
