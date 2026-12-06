@@ -308,9 +308,11 @@
           const p = y * sw + x, o = p * 4, r = data[o], gg = data[o + 1], b = data[o + 2];
           L[p] = (0.299 * r + 0.587 * gg + 0.114 * b) / 255;
           const nx = (x / sw - MASK_CX) / MASK_RX, ny = (y / sh - MASK_CY) / MASK_RY;
-          const t = clamp((1.02 - Math.sqrt(nx * nx + ny * ny)) / 0.2, 0, 1); M[p] = t * t * (3 - 2 * t);
-          // the grey wall behind her (bright but colourless) is pushed down
-          W[p] = Math.max(r, gg, b) - Math.min(r, gg, b) < 24 && L[p] > 0.3 ? 0.3 : 1;
+          const dd = Math.sqrt(nx * nx + ny * ny);
+          const t = clamp((1.02 - dd) / 0.2, 0, 1); M[p] = t * t * (3 - 2 * t);
+          // the grey wall behind her (bright but colourless) is pushed down - only near the edge,
+          // never in the middle of the face (the whites of the eyes are colourless too)
+          W[p] = dd > 0.72 && Math.max(r, gg, b) - Math.min(r, gg, b) < 24 && L[p] > 0.3 ? 0.3 : 1;
         }
         // unsharp mask: makes eyes, brows, nose and lips stand out
         const B = new Float32Array(P), T = new Float32Array(P);
@@ -340,14 +342,14 @@
           const tone = Math.pow(clamp((S[p] * W[p] - lo) / (hi - lo), 0, 1), 1.1) * M[p];
           if (tone > 0.04) pts.push(p, tone);
         }
-        return { sw, sh, data, pts };
+        return { sw, sh, data, pts, B };
       }
       let G;
       try {
         G = grid(140);
         G = grid(Math.round(140 * Math.sqrt(N / Math.max(1, G.pts.length / 2))));
       } catch (e) { return false; } // file:// — keep fallback
-      const { sw, sh, data, pts } = G, cnt = pts.length / 2;
+      const { sw, sh, data, pts, B } = G, cnt = pts.length / 2;
       if (!cnt) return false;
       FACE_H = 6; FACE_W = (FACE_H * sw) / sh;
       const px = FACE_W / sw;
@@ -371,6 +373,30 @@
         col[i * 3 + 1] = gc[1] * (1 - mix) + (data[o + 1] / 255) * mix;
         col[i * 3 + 2] = gc[2] * (1 - mix) + (data[o + 2] / 255) * mix;
       }
+      // catch-lights: find each pupil (darkest spot in the eye bands) and put a tiny spark in it,
+      // so both eyes look alive - a few dozen pixels of a photo get lost in the dots otherwise
+      const spark = (x0, x1, y0 = Math.round(sh * 0.28), y1 = Math.round(sh * 0.35)) => {
+        let best = 9, bx = 0, by = 0;
+        for (let y = y0; y <= y1; y++)
+          for (let x = Math.round(sw * x0); x <= Math.round(sw * x1); x++) {
+            const v = B[y * sw + x]; if (v < best) { best = v; bx = x; by = y; }
+          }
+        return [bx, by];
+      };
+      const e1 = spark(0.33, 0.48), dy = Math.round(sh * 0.025);
+      const eyes = [e1, spark(0.53, 0.66, e1[1] - dy, e1[1] + dy)];
+      const SP = 22, r0 = sw / 140;
+      eyes.forEach(([ex, ey], e) => {
+        for (let s = 0; s < SP; s++) {
+          const i = N - 1 - e * SP - s;
+          const ang = Math.random() * TAU, rad = Math.sqrt(Math.random()) * 0.45 * r0;
+          face[i * 3] = (ex + 0.5 - 0.7 * r0 + Math.cos(ang) * rad - sw / 2) * px;
+          face[i * 3 + 1] = -(ey + 0.5 - 0.8 * r0 + Math.sin(ang) * rad - sh * ORIGIN_CY) * px;
+          face[i * 3 + 2] = 1.05;
+          lum[i] = 0.9;
+          col.set([1.0, 0.95, 0.85], i * 3);
+        }
+      });
       geo.attributes.aFace.needsUpdate = true;
       geo.attributes.aLum.needsUpdate = true;
       geo.attributes.aColor.needsUpdate = true;
