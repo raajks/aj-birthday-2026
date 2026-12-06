@@ -1,7 +1,7 @@
 /* =====================================================================
    BIRTHDAY SURPRISE — SETTINGS
    Edit only this file: name, date, captions, letter, everything.
-   Website text is English; personal messages are in Hinglish.
+   All text is in English, except the letter (Hinglish).
    ===================================================================== */
 
 window.BIRTHDAY = {
@@ -11,7 +11,7 @@ window.BIRTHDAY = {
   // Nickname (top bar + photo cards)
   nickname: "Jamuna Ji",
 
-  // Birthday date (YYYY-MM-DD). Countdown shows before this date.
+  // Birthday date (YYYY-MM-DD).
   birthDate: "2026-12-07",
 
   // Your name for the letter sign-off. Leave empty to show "Aapka best friend".
@@ -23,51 +23,51 @@ window.BIRTHDAY = {
   portrait: "public/images/arjoo-portrait.jpg",
 
   // Line shown under "Happy Birthday, Arjoo!" once the face has formed
-  heroMessage: "Aapki dosti mere liye sabse keemti tohfa hai. Aaj ka din sirf aapke naam ✨",
+  heroMessage: "Your friendship is the most precious gift I have. Today is all about you ✨",
 
   // Optional song: put an MP3 in assets/ and write e.g. "assets/song.mp3".
-  // Empty = built-in music-box melody.
+  // Empty = built-in piano melody.
   songUrl: "",
 
   /* ---------- Her photos (3D photo ring) ---------- */
   herPhotos: [
-    { src: "assets/photos/her/her-01.jpg", caption: "Ye smile... sach mein sabse pyaari hai aapki." },
-    { src: "assets/photos/her/her-02.jpg", caption: "Dhoop bhi sharma jaaye, itni pyaari muskaan." },
-    { src: "assets/photos/her/her-03.jpg", caption: "Saree mein aap ekdum kamaal lagti ho ✨" },
-    { src: "assets/photos/her/her-04.jpg", caption: "Jaise hawa bhi aapke saath chalna chahti ho." },
-    { src: "assets/photos/her/her-05.jpg", caption: "Itni bheed mein bhi sabse alag." },
-    { src: "assets/photos/her/her-06.jpg", caption: "Chashme wali cutie 🤓" },
-    { src: "assets/photos/her/her-07.jpg", caption: "Ye cute sa face 😄" },
-    { src: "assets/photos/her/her-08.jpg", caption: "Kise dekh ke muskura rahi ho aap? 😌" },
-    { src: "assets/photos/her/her-09.jpg", caption: "\"Haan bolo, sun rahi hoon\"... wahi expression 📞" },
-    { src: "assets/photos/her/her-10.jpg", caption: "Laal rang aap pe bahut jachta hai ❤️" },
-    { src: "assets/photos/her/her-11.jpg", caption: "Khoyi khoyi si, phir bhi sabse sundar." },
-    { src: "assets/photos/her/her-12.jpg", caption: "Hamari hard-working, responsible madam ji 👩‍🏫" },
-    { src: "assets/photos/her/her-13.jpg", caption: "Simple si, sacchi si, sabse acchi." },
-    { src: "assets/photos/her/her-14.jpg", caption: "Phoolon ke beech ek aur phool 🌸" }
+    { src: "assets/photos/her/her-01.jpg", caption: "That smile... honestly, the sweetest one I know." },
+    { src: "assets/photos/her/her-02.jpg", caption: "A smile so bright, even the sunshine would be shy." },
+    { src: "assets/photos/her/her-03.jpg", caption: "You look absolutely stunning in a saree ✨" },
+    { src: "assets/photos/her/her-04.jpg", caption: "As if even the breeze wants to walk with you." },
+    { src: "assets/photos/her/her-05.jpg", caption: "Standing out, even in a crowd." },
+    { src: "assets/photos/her/her-06.jpg", caption: "The cutest one with glasses 🤓" },
+    { src: "assets/photos/her/her-07.jpg", caption: "That adorable face 😄" },
+    { src: "assets/photos/her/her-08.jpg", caption: "Who are you smiling at? 😌" },
+    { src: "assets/photos/her/her-09.jpg", caption: "\"Yes, go on, I'm listening\"... that classic expression 📞" },
+    { src: "assets/photos/her/her-10.jpg", caption: "Red really suits you ❤️" },
+    { src: "assets/photos/her/her-11.jpg", caption: "Lost in thought, and still the prettiest." },
+    { src: "assets/photos/her/her-12.jpg", caption: "Our hard-working, ever-responsible madam ji 👩‍🏫" },
+    { src: "assets/photos/her/her-13.jpg", caption: "Simple, genuine, and simply the best." },
+    { src: "assets/photos/her/her-14.jpg", caption: "One more flower among the flowers 🌸" }
   ],
 
   /* ---------- Photos of you two ("Us" section) ---------- */
   usPhotos: [
-    { src: "assets/photos/us/us-01.jpg", caption: "Aapki li hui selfie, meri favourite yaad", back: "Ye selfie aaj bhi dekhta hoon to muskura deta hoon. Thank you, Jamuna Ji 😄" },
-    { src: "assets/photos/us/us-02.jpg", caption: "Har safar mein saath", back: "Kahin bhi jaana ho, aap saath ho to raasta aasaan lagta hai." },
-    { src: "assets/photos/us/us-03.jpg", caption: "Jab bhi zaroorat padi, aap saath thi", back: "Jab sab kuch mushkil tha, aap chupchaap saath baith gayi. Ye main kabhi nahi bhoolunga." },
-    { src: "assets/photos/us/us-04.jpg", caption: "Lunch, baatein aur dher saari hasi", back: "Sabse simple din bhi aapke saath yaadgaar ban jaata hai." }
+    { src: "assets/photos/us/us-01.jpg", caption: "Your selfie, my favourite memory", back: "I still smile every time I look at this selfie. Thank you, Jamuna Ji 😄" },
+    { src: "assets/photos/us/us-02.jpg", caption: "Together on every journey", back: "Wherever we go, the road feels easier with you around." },
+    { src: "assets/photos/us/us-03.jpg", caption: "Always there whenever I needed you", back: "When everything felt hard, you quietly sat by my side. I will never forget that." },
+    { src: "assets/photos/us/us-04.jpg", caption: "Lunch, long talks and lots of laughter", back: "Even the simplest day becomes memorable with you." }
   ],
 
-  // Quote under the "Us" photos (Hinglish, <em> = highlighted)
-  usNote: "Jab bhi zaroorat padi, aap saath khadi rahi. Aise <em>dosti nibhana</em> har kisi ke bas ki baat nahi.",
+  // Quote under the "Us" photos (<em> = highlighted)
+  usNote: "Whenever I needed someone, you stood by me. Not everyone knows how to <em>be a true friend</em> like that.",
 
   /* ---------- Thank-you lines (light up one by one while scrolling) ---------- */
   thankYouLines: [
-    "Jab main khud pe yakeen nahi kar paata tha, aapne kiya.",
-    "Jab bhi zaroorat padi, aap bina kahe saath khadi rahi.",
-    "Aapne har mushkil mein mera saath diya, aur dosti dil se nibhayi.",
-    "Iske liye dil se thank you, Jamuna Ji. 🙏",
-    "Meri sabse acchi dost. ❤️"
+    "When I couldn't believe in myself, you did.",
+    "Whenever I needed you, you were there without me even asking.",
+    "You supported me through every difficulty, and stood by our friendship with all your heart.",
+    "For all of this, thank you from the bottom of my heart, Jamuna Ji. 🙏",
+    "My best friend. ❤️"
   ],
 
-  /* ---------- Letter ---------- */
+  /* ---------- Letter (kept in Hinglish) ---------- */
   letterSign: "Hamesha saath,",
   letter: [
     "Pata hai, ye website banate waqt main bas ek hi cheez soch raha tha: aap ise dekh ke muskurao. Bas itna hi.",
@@ -80,6 +80,6 @@ window.BIRTHDAY = {
   /* ---------- Final message ---------- */
   finale: {
     title: "Happy Birthday",
-    line: "Meri sabse acchi dost, meri sabse badi support. Is saal aapki har dua qubool ho, aur aap hamesha aise hi muskurati raho. ✨"
+    line: "My best friend and my biggest support. May every wish of yours come true this year, and may you always keep smiling just like this. ✨"
   }
 };
