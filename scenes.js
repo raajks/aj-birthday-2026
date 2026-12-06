@@ -432,9 +432,9 @@
       const t = Math.tan((camera.fov * Math.PI) / 360);
       const portrait = a < 0.85, wide = a > 1.25;
       // wide screens: big face on the left, title on the right (see .hero-reveal CSS)
-      // narrow screens: face between the countdown (top) and the title (bottom)
-      const frac = wide ? 0.6 : portrait ? 0.44 : 0.42;  // face height as share of the view
-      const fx = wide ? 0.34 : 0.5, fy = wide ? 0.53 : 0.435; // face centre on screen (0..1)
+      // narrow screens: face above the title (bottom)
+      const frac = wide ? 0.6 : portrait ? 0.47 : 0.42;  // face height as share of the view
+      const fx = wide ? 0.34 : 0.5, fy = wide ? 0.53 : 0.4; // face centre on screen (0..1)
       const maxWfrac = wide ? 0.5 : 0.82;
       const d = Math.max((FACE_H * CONTENT) / frac / 2 / t, (FACE_W * 0.9) / maxWfrac / 2 / t / a);
       const Hv = 2 * d * t, Wv = Hv * a;

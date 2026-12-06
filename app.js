@@ -121,27 +121,6 @@
     else { S.ctx.resume(); if (S.musicOn && S.song) S.song.play().catch(() => {}); }
   });
 
-  /* ---------- countdown ---------- */
-  const cd = $("#countdown");
-  function tick() {
-    const now = new Date(), start = bday.getTime(), end = start + 864e5;
-    if (now < start) {
-      let s = Math.floor((start - now) / 1000);
-      const d = Math.floor(s / 86400); s -= d * 86400;
-      const h = Math.floor(s / 3600); s -= h * 3600;
-      const m = Math.floor(s / 60); s -= m * 60;
-      if (!cd.dataset.mode) {
-        cd.dataset.mode = "count";
-        cd.innerHTML = ["Days", "Hours", "Minutes", "Seconds"].map((l) => `<div class="cd-box"><b>00</b><small>${l}</small></div>`).join("");
-      }
-      [d, h, m, s].forEach((v, i) => (cd.children[i].firstChild.textContent = String(v).padStart(2, "0")));
-    } else if (now < end) {
-      if (cd.dataset.mode !== "today") { cd.dataset.mode = "today"; cd.innerHTML = `<div class="cd-today">🎂 It's your day today, ${C.name}!</div>`; }
-    } else if (cd.dataset.mode !== "after") {
-      cd.dataset.mode = "after"; cd.innerHTML = `<div class="cd-today">✨ Happy Birthday, once again ✨</div>`;
-    }
-  }
-  tick(); setInterval(tick, 1000);
 
   /* ---------- reveal on scroll + dots ---------- */
   const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.15 });
