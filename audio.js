@@ -26,17 +26,16 @@
 
       // reverb from generated impulse
       this.verb = ctx.createConvolver();
-      const len = ctx.sampleRate * 2.8, ir = ctx.createBuffer(2, len, ctx.sampleRate);
-      for (let c = 0; c < 2; c++) {
-        const d = ir.getChannelData(c);
-        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2);
-      }
-      this.verb.buffer = ir;
+      this.verb.buffer = makeIR(ctx);
       this.verbGain = ctx.createGain(); this.verbGain.gain.value = 0.5;
       this.verb.connect(this.verbGain).connect(this.master);
 
+      // musicBus = music volume (fades / ducking). The pre-rendered song plays straight into it;
+      // live-synthesised notes (fallback only) go through noteOut, which also feeds the reverb.
       this.musicBus = ctx.createGain(); this.musicBus.gain.value = 0;
-      this.musicBus.connect(this.master); this.musicBus.connect(this.verb);
+      this.musicBus.connect(this.master);
+      this.noteOut = ctx.createGain();
+      this.noteOut.connect(this.musicBus); this.noteOut.connect(this.verb);
       this.fxBus = ctx.createGain(); this.fxBus.gain.value = 0.8;
       this.fxBus.connect(this.master); this.fxBus.connect(this.verb);
 
@@ -87,7 +86,7 @@
       const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.Q.value = 0.3;
       lp.frequency.setValueAtTime(Math.min(9000, freq * 9), t);
       lp.frequency.exponentialRampToValueAtTime(Math.max(300, freq * 2), t + dur * 0.8);
-      lp.connect(g).connect(this.musicBus);
+      lp.connect(g).connect(this.noteOut);
       [[1, 1, "triangle"], [1, 0.6, "sine"], [2, 0.32, "sine"], [3, 0.1, "sine"], [4.02, 0.05, "sine"]].forEach(([m, a, type]) => {
         const o = ctx.createOscillator(), og = ctx.createGain();
         o.type = type; o.frequency.value = freq * m; o.detune.value = (Math.random() - 0.5) * 4;
@@ -105,7 +104,7 @@
       g.gain.linearRampToValueAtTime(vol, t + dur * 0.35);
       g.gain.linearRampToValueAtTime(vol * 0.8, t + dur * 0.8);
       g.gain.linearRampToValueAtTime(0.0001, t + dur + 0.6);
-      lp.connect(g).connect(this.musicBus);
+      lp.connect(g).connect(this.noteOut);
       const lfo = ctx.createOscillator(), lg = ctx.createGain();
       lfo.frequency.value = 5; lg.gain.value = 4; lfo.connect(lg); lfo.start(t); lfo.stop(t + dur + 0.7);
       freqs.forEach((fr) => [-7, 7].forEach((det) => {
@@ -145,6 +144,139 @@
       return (this._song = { ev, beats: bars.length * 4 });
     }
 
+    // Render the whole ballad once into a seamless looping buffer, then just play that.
+    // Playing a buffer costs almost nothing, so the music never stutters (phones were
+    // choking on hundreds of live oscillators while the 3D scenes ran).
+    // Everything (notes, strings, reverb) is synthesised directly in JavaScript, which is
+    // far faster than rendering an offline Web Audio graph - about half a second.
+    renderSong(opt = {}) {
+      if (this._render && !opt.test) return this._render;
+      const sr = opt.sr || 32000, beat = 60 / 64, S = this.balladScore();
+      const L = Math.round(S.beats * beat * sr), TAIL = 6 * sr;
+      const dry = new Float32Array(L + TAIL);
+      const TWO_PI = Math.PI * 2;
+
+      // one piano note (volume 1), cached by pitch + length
+      const cache = new Map();
+      const pianoNote = (midi, dur) => {
+        const key = midi + "|" + dur.toFixed(2);
+        if (cache.has(key)) return cache.get(key);
+        const f = N(midi), n = Math.round(dur * sr), out = new Float32Array(n);
+        const parts = [[1, 1.6], [2, 0.32], [3, 0.07], [4.02, 0.05]].filter(([m]) => f * m < sr / 2.2);
+        // sine oscillators by recurrence: s[n+1] = 2cos(w)s[n] - s[n-1]
+        const osc = parts.map(([m, a]) => { const w = (TWO_PI * f * m) / sr; return { c: 2 * Math.cos(w), s1: 0, s2: -Math.sin(w), a }; });
+        const atk = Math.round(0.012 * sr), d1 = Math.round(0.5 * sr);
+        const k2 = Math.pow(0.35, 1 / (d1 - atk)), k3 = Math.pow(0.0001 / 0.35, 1 / Math.max(1, n - d1));
+        let fc = Math.min(9000, f * 9);
+        const fcEnd = Math.max(300, f * 2), kf = Math.pow(fcEnd / fc, 1 / (0.8 * n));
+        let env = 0, y = 0, lpa = 0;
+        const fcStop = 0.8 * n, kf64 = Math.pow(kf, 64);
+        for (let i = 0; i < n; i++) {
+          let x = 0;
+          for (let j = 0; j < osc.length; j++) { const o = osc[j]; const v = o.c * o.s1 - o.s2; o.s2 = o.s1; o.s1 = v; x += v * o.a; }
+          if (i < atk) env = i / atk; else if (i < d1) env *= k2; else env *= k3;
+          if ((i & 63) === 0) { lpa = 1 - Math.exp((-TWO_PI * fc) / sr); if (i < fcStop) fc *= kf64; }
+          y += lpa * (x - y);
+          out[i] = y * env;
+        }
+        cache.set(key, out);
+        return out;
+      };
+      const add = (note, t, vol) => {
+        const o = Math.round(t * sr);
+        for (let i = 0; i < note.length && o + i < dry.length; i++) dry[o + i] += note[i] * vol;
+      };
+      // string pad: detuned saws with vibrato, slow swell, gentle low-pass
+      const pad = (midis, t, dur, vol) => {
+        const o = Math.round(t * sr), n = Math.round((dur + 0.6) * sr);
+        const a = 1 - Math.exp((-TWO_PI * 1400) / sr);
+        midis.forEach((m) => [-7, 7].forEach((cents) => {
+          const f0 = N(m) * Math.pow(2, cents / 1200);
+          let ph = Math.random(), y1 = 0, y2 = 0, inc = f0 / sr, env = 0;
+          const e1 = dur * 0.35 * sr, e2 = dur * 0.8 * sr, lim = Math.min(n, dry.length - o);
+          for (let i = 0; i < lim; i++) {
+            if ((i & 31) === 0) {
+              const tt = i / sr;
+              inc = (f0 * (1 + 0.0023 * Math.sin(TWO_PI * 5 * tt))) / sr;
+              env = i < e1 ? i / e1 : i < e2 ? 1 - (0.2 * (i - e1)) / (e2 - e1) : Math.max(0, 0.8 * (1 - (i - e2) / (n - e2)));
+            }
+            ph += inc; if (ph >= 1) ph -= 1;
+            y1 += a * (2 * ph - 1 - y1); y2 += a * (y1 - y2);
+            dry[o + i] += y2 * env * vol;
+          }
+        }));
+      };
+      for (const e of S.ev) {
+        const t = 0.02 + e.at * beat + (Math.random() - 0.5) * 0.012;
+        if (e.k === "bass") add(pianoNote(e.n, 5), t, 0.1);
+        else if (e.k === "lh") add(pianoNote(e.n, 2.6), t, (e.acc ? 0.05 : 0.035) * (0.9 + Math.random() * 0.2));
+        else if (e.k === "pad") pad(e.n, t, beat * 4, 0.02);
+        else if (e.k === "mel") {
+          add(pianoNote(e.n, Math.max(2.4, e.d * beat + 1.6)), t, 0.13 * (0.92 + Math.random() * 0.16));
+          add(pianoNote(e.n - 12, Math.max(2, e.d * beat + 1)), t + 0.01, 0.03);
+        }
+      }
+
+      // light algorithmic reverb (Schroeder: 4 damped combs + 2 allpasses per side), also gives stereo
+      const reverb = (input, spread) => {
+        const k = sr / 44100, out = new Float32Array(input.length);
+        const combs = [1116, 1188, 1277, 1356].map((d) => ({ b: new Float32Array(Math.round((d + spread) * k)), i: 0, st: 0 }));
+        const aps = [556, 441].map((d) => ({ b: new Float32Array(Math.round((d + spread) * k)), i: 0 }));
+        const fb = 0.86, damp = 0.25, g = 0.03;
+        for (let n = 0; n < input.length; n++) {
+          const x = input[n] * g;
+          let y = 0;
+          for (let c = 0; c < 4; c++) {
+            const C = combs[c], v = C.b[C.i];
+            C.st = v * (1 - damp) + C.st * damp;
+            C.b[C.i] = x + C.st * fb;
+            if (++C.i >= C.b.length) C.i = 0;
+            y += v;
+          }
+          for (let c = 0; c < 2; c++) {
+            const A = aps[c], v = A.b[A.i];
+            A.b[A.i] = y + v * 0.5;
+            if (++A.i >= A.b.length) A.i = 0;
+            y = v - y;
+          }
+          out[n] = y;
+        }
+        return out;
+      };
+      const result = new Promise((res) => setTimeout(res, 0)).then(() => {
+        const wet = opt.noVerb ? null : [reverb(dry, 0), reverb(dry, 23)];
+        const ch = [0, 1].map((c) => {
+          const o = new Float32Array(L);
+          for (let i = 0; i < dry.length; i++) o[i % L] += dry[i] * 0.9 + (wet ? wet[c][i] * 2.2 : 0);
+          return o;
+        });
+        return { sr, L, ch };
+      }).catch(() => null);
+      if (!opt.test) this._render = result;
+      return result;
+    }
+
+    playRendered() {
+      this.renderSong().then((buf) => {
+        if (!this.musicOn || this.src || !this.ctx) return;
+        if (!buf) { this.startLive(); return; }
+        if (!this._buf) {
+          this._buf = this.ctx.createBuffer(2, buf.L, buf.sr);
+          buf.ch.forEach((d, c) => this._buf.getChannelData(c).set(d));
+        }
+        const src = this.ctx.createBufferSource();
+        src.buffer = this._buf; src.loop = true;
+        src.connect(this.musicBus); src.start(this.ctx.currentTime + 0.05);
+        this.src = src;
+      });
+    }
+
+    startLive() {
+      if (this.timer) return;
+      this.loopStart = this.ctx.currentTime + 0.15; this.step = 0; this.loops = 0;
+      this.timer = setInterval(() => this.scheduler(), 60);
+    }
+
     scheduler() {
       const ctx = this.ctx, beat = 60 / 64, S = this.balladScore();
       while (true) {
@@ -175,10 +307,7 @@
       this.musicBus.gain.cancelScheduledValues(now);
       this.musicBus.gain.setValueAtTime(this.musicBus.gain.value, now);
       this.musicBus.gain.linearRampToValueAtTime(0.9, now + 2);
-      if (!this.timer) {
-        this.loopStart = now + 0.15; this.step = 0; this.loops = 0;
-        this.timer = setInterval(() => this.scheduler(), 60);
-      }
+      this.playRendered();
     }
 
     stopMusic() {
@@ -189,7 +318,11 @@
       this.musicBus.gain.cancelScheduledValues(now);
       this.musicBus.gain.setValueAtTime(this.musicBus.gain.value, now);
       this.musicBus.gain.linearRampToValueAtTime(0, now + 0.8);
-      setTimeout(() => { if (!this.musicOn) { clearInterval(this.timer); this.timer = null; } }, 900);
+      setTimeout(() => {
+        if (this.musicOn) return;
+        clearInterval(this.timer); this.timer = null;
+        if (this.src) { try { this.src.stop(); } catch (e) {} this.src = null; }
+      }, 900);
     }
 
     toggle() { this.musicOn ? this.stopMusic() : this.startMusic(); return this.musicOn; }
@@ -259,5 +392,18 @@
     boom() { this.noise(0.9, 400, 60, 0.3, "lowpass"); setTimeout(() => this.noise(0.6, 4000, 1500, 0.05), 80); }
   }
 
+  function makeIR(ctx) {
+    const len = Math.floor(ctx.sampleRate * 2.8), ir = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) {
+      const d = ir.getChannelData(c);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2);
+    }
+    return ir;
+  }
+
   window.Sound = new Sound();
+  // prepare the music in the background shortly after the page has loaded
+  addEventListener("load", () => setTimeout(() => {
+    if (!(window.BIRTHDAY && window.BIRTHDAY.songUrl)) window.Sound.renderSong();
+  }, 1200));
 })();
