@@ -223,6 +223,35 @@
     } else if (e.key === "Escape") { closeLetter(); }
   });
 
+  /* ---------- bonus: funny throwback ---------- */
+  const TB = C.throwback;
+  if (!TB) $("#throwback").remove();
+  else {
+    $("#tbImg").src = TB.src;
+    $("#tbBubble").textContent = TB.bubble || "";
+    $("#tbCaption").innerHTML = TB.caption || "";
+    $("#tbTicker").textContent = (TB.ticker || "").repeat(2);
+    let emo = null;
+    $("#tbFile").addEventListener("click", () => {
+      $("#throwback").classList.add("open");
+      S.whoosh();
+      setTimeout(() => S.pop(), 1150);
+      setTimeout(() => S.boom(), 1850);
+      setTimeout(() => {
+        try {
+          if (!emo && confetti.shapeFromText) emo = ["😂", "🤭", "📞", "😆"].map((text) => confetti.shapeFromText({ text, scalar: 2.2 }));
+          const r = $(".tb-photo").getBoundingClientRect();
+          confetti({ shapes: emo || undefined, scalar: emo ? 2.2 : 1, particleCount: emo ? 34 : 80, spread: 110, startVelocity: 34,
+            origin: { x: (r.left + r.width / 2) / innerWidth, y: (r.top + r.height * 0.4) / innerHeight }, ticks: 240, zIndex: 75 });
+        } catch (e) {}
+      }, 1850);
+    });
+    $("#tbClose").addEventListener("click", () => {
+      $("#throwback").classList.remove("open");
+      $("#throwback").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }
+
   /* ---------- chapter 4: cake ---------- */
   const cakeMsg = $("#cakeMsg");
   let micStream = null, micRaf = 0;

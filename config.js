@@ -39,13 +39,20 @@ window.BIRTHDAY = {
     { src: "assets/photos/her/her-06.jpg", caption: "The cutest one with glasses 🤓" },
     { src: "assets/photos/her/her-07.jpg", caption: "That adorable face 😄" },
     { src: "assets/photos/her/her-08.jpg", caption: "Who are you smiling at? 😌" },
-    { src: "assets/photos/her/her-09.jpg", caption: "\"Yes, go on, I'm listening\"... that classic expression 📞" },
     { src: "assets/photos/her/her-10.jpg", caption: "Red really suits you ❤️" },
     { src: "assets/photos/her/her-11.jpg", caption: "Lost in thought, and still the prettiest." },
     { src: "assets/photos/her/her-12.jpg", caption: "Our hard-working, ever-responsible madam ji 👩‍🏫" },
     { src: "assets/photos/her/her-13.jpg", caption: "Simple, genuine, and simply the best." },
     { src: "assets/photos/her/her-14.jpg", caption: "One more flower among the flowers 🌸" }
   ],
+
+  /* ---------- Funny surprise: a very old photo in a "top secret" file ---------- */
+  throwback: {
+    src: "assets/photos/throwback.jpg",
+    bubble: "Hello? Yes, yes... I'm almost there! Just 5 more minutes! 🏃‍♀️",
+    caption: "Some things never change... that <em>\"wait, what?!\"</em> look is still exactly the same 😂",
+    ticker: "BREAKING NEWS 🚨 Rare footage of Jamuna Ji on a VERY important phone call · Experts confirm the expression is 100% original · No filters were harmed · Investigation still on: who was on the other side of the call? 📞 · "
+  },
 
   /* ---------- Photos of you two ("Us" section) ---------- */
   usPhotos: [

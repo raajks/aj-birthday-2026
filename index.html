@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Dancing+Script:wght@700&family=Caveat:wght@500;700&family=Playfair+Display:ital,wght@0,500;0,700;1,500;1,700&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=9">
   <link rel="preload" as="image" href="public/images/arjoo-portrait.jpg">
 </head>
 <body class="locked">
@@ -125,6 +125,37 @@
       </div>
     </section>
 
+    <!-- BONUS: FUNNY THROWBACK -->
+    <section id="throwback" class="chapter throwback" data-dot="Top secret">
+      <div class="chapter-head reveal">
+        <p class="eyebrow">Bonus · Top secret</p>
+        <h2 class="serif-title">Rare footage <em>from the archives</em></h2>
+        <p class="lead">Handle with care. Contains extreme cuteness from the good old days.</p>
+      </div>
+      <div class="tb-stage reveal">
+        <button class="tb-file" id="tbFile" aria-label="Open the secret file">
+          <span class="tb-line"><b>CASE FILE</b> #0712</span>
+          <span class="tb-line"><b>SUBJECT:</b> Jamuna Ji</span>
+          <span class="tb-line"><b>ERA:</b> Long, long ago</span>
+          <span class="tb-line"><b>STATUS:</b> Too cute to stay hidden</span>
+          <span class="tb-classified">CLASSIFIED</span>
+          <span class="tb-tap">Tap to open 🔍</span>
+        </button>
+        <div class="tb-reveal" id="tbReveal">
+          <div class="tb-photo">
+            <span class="tb-tape"></span><span class="tb-tape r"></span>
+            <div class="tb-img"><img id="tbImg" alt="A very old photo"></div>
+            <p class="tb-hand">Jamuna Ji · the early years</p>
+            <div class="tb-bubble" id="tbBubble"></div>
+            <span class="tb-stamp">VINTAGE<br>EDITION</span>
+          </div>
+          <div class="tb-ticker"><span id="tbTicker"></span></div>
+          <p class="tb-caption" id="tbCaption"></p>
+          <button class="mini-btn show" id="tbClose">Close the file 🔒</button>
+        </div>
+      </div>
+    </section>
+
     <!-- CHAPTER 4: CAKE -->
     <section id="cake" class="chapter" data-dot="Cake">
       <div class="chapter-head reveal">
@@ -226,9 +257,9 @@
   <script src="assets/three.min.js"></script>
   <script src="assets/gsap.min.js"></script>
   <script src="assets/confetti.min.js"></script>
-  <script src="config.js?v=8"></script>
-  <script src="audio.js?v=8"></script>
-  <script src="scenes.js?v=8"></script>
-  <script src="app.js?v=8"></script>
+  <script src="config.js?v=9"></script>
+  <script src="audio.js?v=9"></script>
+  <script src="scenes.js?v=9"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>
