@@ -507,8 +507,8 @@
   }
   function burstHearts() {
     if (typeof confetti !== "function" || !confetti.shapeFromText) return;
-    const heart = confetti.shapeFromText({ text: "❤️", scalar: 2 });
-    confetti({ shapes: [heart], scalar: 2, particleCount: 40, spread: 120, startVelocity: 35, origin: { x: 0.5, y: 0.6 }, zIndex: 90, ticks: 220 });
+    const shapes = ["⭐", "✨", "🎉"].map((text) => confetti.shapeFromText({ text, scalar: 2 }));
+    confetti({ shapes, scalar: 2, particleCount: 40, spread: 120, startVelocity: 35, origin: { x: 0.5, y: 0.6 }, zIndex: 90, ticks: 220 });
   }
 
   /* ---------- fireworks (2D overlay) ---------- */

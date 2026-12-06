@@ -356,7 +356,7 @@ body.started .hero-top, body.started .hero-bottom { opacity: 1; }
 .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translate(-50%, 30px); z-index: 95; padding: 12px 20px; border-radius: 999px; background: rgba(20,10,30,.9); border: 1px solid var(--glass-line); font-size: 14px; opacity: 0; transition: all .5s var(--ease); pointer-events: none; max-width: 90vw; text-align: center; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 .footer { text-align: center; padding: 60px 20px calc(40px + env(safe-area-inset-bottom)); color: var(--muted); font-size: 13px; letter-spacing: .05em; }
-.footer b { font-family: var(--script); font-size: 22px; font-weight: 400; color: var(--blush); }
+.footer b { font-family: var(--name); font-size: 22px; font-weight: 700; color: var(--blush); }
 
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; } }
 

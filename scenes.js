@@ -83,6 +83,15 @@
     gr.addColorStop(1, "rgba(255,255,255,0)");
     g.fillStyle = gr; g.fillRect(0, 0, w, h);
   });
+  function starPath(g, x, y, r) {
+    g.beginPath();
+    for (let i = 0; i <= 10; i++) {
+      const a = -Math.PI / 2 + (i * Math.PI) / 5, rr = i % 2 ? r * 0.42 : r;
+      i ? g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr) : g.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+    }
+    g.closePath();
+  }
+  const starTex = canvasTex(128, 128, (g) => { g.fillStyle = "#fff"; starPath(g, 64, 66, 56); g.fill(); });
   const heartTex = canvasTex(128, 128, (g) => {
     g.shadowColor = "#fff"; g.shadowBlur = 16;
     g.fillStyle = "#fff"; heartPath(g, 64, 66, 96); g.fill();
@@ -949,7 +958,7 @@
   })();
 
   /* ======================================================================
-     GIFT — box that opens; a glowing 3D heart rises out of it
+     GIFT — box that opens; a glowing golden 3D star rises out of it
      ====================================================================== */
   const gift = (() => {
     const el = document.querySelector('[data-scene="gift"]');
@@ -966,7 +975,7 @@
       g.fillStyle = gr; g.fillRect(0, 0, w, h);
       for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
         g.fillStyle = (x + y) % 2 ? "rgba(255,220,150,.9)" : "rgba(255,255,255,.55)";
-        heartPath(g, x * 64 + 32 + (y % 2) * 16, y * 64 + 32, (x + y) % 2 ? 22 : 14); g.fill();
+        starPath(g, x * 64 + 32 + (y % 2) * 16, y * 64 + 32, (x + y) % 2 ? 13 : 8); g.fill();
       }
     });
     const paperMat = new THREE.MeshStandardMaterial({ map: paper, roughness: 0.45, metalness: 0.05 });
@@ -1000,26 +1009,27 @@
     const flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffc58a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
     flash.position.y = boxH + 0.2; flash.scale.set(5, 5, 1); giftG.add(flash);
 
-    // 3D heart
+    // 3D golden star ("you are a star") - called `heart` below to keep the animation code unchanged
     const hs = new THREE.Shape();
-    hs.moveTo(5, 5); hs.bezierCurveTo(5, 5, 4, 0, 0, 0); hs.bezierCurveTo(-6, 0, -6, 7, -6, 7);
-    hs.bezierCurveTo(-6, 11, -3, 15.4, 5, 19); hs.bezierCurveTo(12, 15.4, 16, 11, 16, 7);
-    hs.bezierCurveTo(16, 7, 16, 0, 10, 0); hs.bezierCurveTo(7, 0, 5, 5, 5, 5);
-    const hg = new THREE.ExtrudeGeometry(hs, { depth: 3, bevelEnabled: true, bevelSegments: 6, steps: 1, bevelSize: 1.4, bevelThickness: 1.4, curveSegments: 32 });
-    hg.center(); hg.rotateZ(Math.PI);
-    const heart = new THREE.Mesh(hg, new THREE.MeshStandardMaterial({ color: 0xff2e63, emissive: 0xc8123f, emissiveIntensity: 0.55, metalness: 0.35, roughness: 0.22 }));
+    for (let i = 0; i <= 10; i++) {
+      const a = Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? 5.2 : 12.5;
+      i ? hs.lineTo(Math.cos(a) * r, Math.sin(a) * r) : hs.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    const hg = new THREE.ExtrudeGeometry(hs, { depth: 2.4, bevelEnabled: true, bevelSegments: 4, steps: 1, bevelSize: 1.3, bevelThickness: 1.6, curveSegments: 8 });
+    hg.center();
+    const heart = new THREE.Mesh(hg, new THREE.MeshStandardMaterial({ color: 0xffc94d, emissive: 0xb87a10, emissiveIntensity: 0.55, metalness: 0.65, roughness: 0.2 }));
     heart.scale.setScalar(0.001); heart.position.y = 0.8; giftG.add(heart);
-    const heartGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xff4f86, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const heartGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffc15a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
     heartGlow.scale.set(4, 4, 1); giftG.add(heartGlow);
 
-    // heart particles
+    // star particles
     const HN = low ? 120 : 200;
     const hp = new Float32Array(HN * 3), hc = new Float32Array(HN * 3), hv = [];
     for (let i = 0; i < HN; i++) { const c = paletteColor(); hc.set([c.r, c.g, c.b], i * 3); hv.push(new V3()); }
     const hGeo = new THREE.BufferGeometry();
     hGeo.setAttribute("position", new THREE.BufferAttribute(hp, 3));
     hGeo.setAttribute("color", new THREE.BufferAttribute(hc, 3));
-    const hMat = new THREE.PointsMaterial({ map: heartTex, size: 0.32, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+    const hMat = new THREE.PointsMaterial({ map: starTex, size: 0.32, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
     const hPts = new THREE.Points(hGeo, hMat); hPts.frustumCulled = false; giftG.add(hPts);
     let burstT = -1;
     function burst() {
