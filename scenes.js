@@ -373,30 +373,6 @@
         col[i * 3 + 1] = gc[1] * (1 - mix) + (data[o + 1] / 255) * mix;
         col[i * 3 + 2] = gc[2] * (1 - mix) + (data[o + 2] / 255) * mix;
       }
-      // catch-lights: find each pupil (darkest spot in the eye bands) and put a tiny spark in it,
-      // so both eyes look alive - a few dozen pixels of a photo get lost in the dots otherwise
-      const spark = (x0, x1, y0 = Math.round(sh * 0.28), y1 = Math.round(sh * 0.35)) => {
-        let best = 9, bx = 0, by = 0;
-        for (let y = y0; y <= y1; y++)
-          for (let x = Math.round(sw * x0); x <= Math.round(sw * x1); x++) {
-            const v = B[y * sw + x]; if (v < best) { best = v; bx = x; by = y; }
-          }
-        return [bx, by];
-      };
-      const e1 = spark(0.33, 0.48), dy = Math.round(sh * 0.025);
-      const eyes = [e1, spark(0.53, 0.66, e1[1] - dy, e1[1] + dy)];
-      const SP = 22, r0 = sw / 140;
-      eyes.forEach(([ex, ey], e) => {
-        for (let s = 0; s < SP; s++) {
-          const i = N - 1 - e * SP - s;
-          const ang = Math.random() * TAU, rad = Math.sqrt(Math.random()) * 0.45 * r0;
-          face[i * 3] = (ex + 0.5 - 0.7 * r0 + Math.cos(ang) * rad - sw / 2) * px;
-          face[i * 3 + 1] = -(ey + 0.5 - 0.8 * r0 + Math.sin(ang) * rad - sh * ORIGIN_CY) * px;
-          face[i * 3 + 2] = 1.05;
-          lum[i] = 0.9;
-          col.set([1.0, 0.95, 0.85], i * 3);
-        }
-      });
       geo.attributes.aFace.needsUpdate = true;
       geo.attributes.aLum.needsUpdate = true;
       geo.attributes.aColor.needsUpdate = true;
