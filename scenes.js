@@ -251,7 +251,7 @@
     geo.setAttribute("aLum", new THREE.BufferAttribute(lum, 1));
     const U = {
       uTime: { value: 0 }, uAppear: { value: 0 }, uForm: { value: 0 }, uMorph: { value: 0 },
-      uDepth: { value: 0 }, uSweep: { value: -99 }, uSize: { value: low ? 0.078 : 0.058 }, uPR: uPRu, uAlpha: { value: low ? 0.78 : 0.58 }
+      uDepth: { value: 0 }, uSweep: { value: -99 }, uSize: { value: low ? 0.078 : 0.058 }, uPR: uPRu, uAlpha: { value: low ? 0.8 : 0.85 }
     };
     const mat = new THREE.ShaderMaterial({
       uniforms: U,
@@ -276,10 +276,10 @@
           float faceK = f * (1.0 - m);
           float sweep = exp(-pow((target.x + target.y * 0.35 - uSweep) * 1.5, 2.0)) * faceK;
           float tw = 0.78 + 0.22 * sin(uTime * 2.6 + aRand * 50.0);
-          float sizeK = mix(2.2, mix(0.55 + aLum * 0.75, 1.05, m), f);
-          gl_PointSize = uSize * uPR * (0.6 + aRand * 0.6) * sizeK * (1.0 + sweep * 0.8) * (300.0 / -mv.z);
+          float sizeK = mix(2.2, mix(1.2 + aLum * 0.9, 1.05, m), f);
+          gl_PointSize = uSize * uPR * mix(0.6 + aRand * 0.6, 0.9 + aRand * 0.2, faceK) * sizeK * (1.0 + sweep * 0.8) * (300.0 / -mv.z);
           vC = aColor * (1.0 + sweep * 1.4);
-          vA = uAppear * tw * mix(1.25, (0.15 + 0.85 * aLum) * uAlpha, faceK) * (0.5 + 0.5 * f);
+          vA = uAppear * mix(tw, 1.0, faceK) * mix(1.25, (0.06 + 0.94 * aLum) * uAlpha, faceK) * (0.5 + 0.5 * f);
         }`,
       fragmentShader: `
         varying vec3 vC; varying float vA;
@@ -293,55 +293,80 @@
     halo.scale.set(13, 13, 1); halo.position.z = -2.5; group.add(halo);
 
     /* ---- read the portrait and turn it into particle targets ---- */
+    // Photo -> particles like a halftone print: one particle per pixel of a grid,
+    // brightness straight from the (sharpened) photo, so eyes / brows / lips read clearly.
     function sampleFace(img) {
-      const sw = low ? 180 : 230, sh = Math.round((sw * img.naturalHeight) / img.naturalWidth);
-      const c = document.createElement("canvas"); c.width = sw; c.height = sh;
-      const g = c.getContext("2d");
-      g.drawImage(img, 0, 0, sw, sh);
-      let data;
-      try { data = g.getImageData(0, 0, sw, sh).data; } catch (e) { return false; } // file:// — keep fallback
-      const P = sw * sh, L = new Float32Array(P), M = new Float32Array(P);
-      
-      for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
-        const p = y * sw + x, o = p * 4;
-        L[p] = (0.299 * data[o] + 0.587 * data[o + 1] + 0.114 * data[o + 2]) / 255;
-        const nx = (x / sw - MASK_CX) / MASK_RX, ny = (y / sh - MASK_CY) / MASK_RY;
-        const d = Math.sqrt(nx * nx + ny * ny);
-        const t = clamp((1.02 - d) / 0.22, 0, 1); M[p] = t * t * (3 - 2 * t);
+      const ar = img.naturalHeight / img.naturalWidth;
+      function grid(sw) {
+        const sh = Math.round(sw * ar);
+        const c = document.createElement("canvas"); c.width = sw; c.height = sh;
+        const g = c.getContext("2d");
+        g.drawImage(img, 0, 0, sw, sh);
+        const data = g.getImageData(0, 0, sw, sh).data; // throws on file://
+        const P = sw * sh, L = new Float32Array(P), M = new Float32Array(P), W = new Float32Array(P);
+        for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
+          const p = y * sw + x, o = p * 4, r = data[o], gg = data[o + 1], b = data[o + 2];
+          L[p] = (0.299 * r + 0.587 * gg + 0.114 * b) / 255;
+          const nx = (x / sw - MASK_CX) / MASK_RX, ny = (y / sh - MASK_CY) / MASK_RY;
+          const t = clamp((1.02 - Math.sqrt(nx * nx + ny * ny)) / 0.2, 0, 1); M[p] = t * t * (3 - 2 * t);
+          // the grey wall behind her (bright but colourless) is pushed down
+          W[p] = Math.max(r, gg, b) - Math.min(r, gg, b) < 24 && L[p] > 0.3 ? 0.3 : 1;
+        }
+        // unsharp mask: makes eyes, brows, nose and lips stand out
+        const B = new Float32Array(P), T = new Float32Array(P);
+        for (let pass = 0; pass < 2; pass++) {
+          const src = pass ? B : L;
+          for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
+            let s = 0, n = 0;
+            for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+              const xx = x + dx, yy = y + dy;
+              if (xx >= 0 && yy >= 0 && xx < sw && yy < sh) { s += src[yy * sw + xx]; n++; }
+            }
+            T[y * sw + x] = s / n;
+          }
+          B.set(T);
+        }
+        const S = new Float32Array(P);
+        for (let p = 0; p < P; p++) S[p] = L[p] + (L[p] - B[p]) * 0.9;
+        // levels measured inside the face oval
+        const vals = [];
+        for (let p = 0; p < P; p += 2) if (M[p] > 0.6) vals.push(S[p] * W[p]);
+        vals.sort((a, b) => a - b);
+        const q = (k) => vals[Math.min(vals.length - 1, Math.floor(vals.length * k))] || 0;
+        const lo = q(0.06), hi = Math.max(lo + 0.05, q(0.985));
+        const pts = [];
+        for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
+          const p = y * sw + x;
+          const tone = Math.pow(clamp((S[p] * W[p] - lo) / (hi - lo), 0, 1), 1.1) * M[p];
+          if (tone > 0.04) pts.push(p, tone);
+        }
+        return { sw, sh, data, pts };
       }
-      // auto levels from inside the face oval, so the background drops out
-      const vals = [];
-      for (let p = 0; p < P; p += 3) if (M[p] > 0.6) vals.push(L[p]);
-      vals.sort((a, b) => a - b);
-      const q = (k) => vals[Math.min(vals.length - 1, Math.floor(vals.length * k))] || 0;
-      const lo = q(0.4), hi = Math.max(lo + 0.05, q(0.99));
-      const lv = new Float32Array(P), cw = new Float64Array(P);
-      let total = 0;
-      for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
-        const p = y * sw + x;
-        const l = clamp((L[p] - lo) / (hi - lo), 0, 1);
-        lv[p] = l;
-        const gx = x > 0 && x < sw - 1 ? L[p + 1] - L[p - 1] : 0;
-        const gy = y > 0 && y < sh - 1 ? L[p + sw] - L[p - sw] : 0;
-        const edge = clamp((Math.abs(gx) + Math.abs(gy)) / (hi - lo) * 1.2, 0, 1);
-        const w = (Math.pow(l, 1.9) + edge * 0.55) * M[p];
-        total += w; cw[p] = total;
-      }
-      if (total <= 0) return false;
+      let G;
+      try {
+        G = grid(140);
+        G = grid(Math.round(140 * Math.sqrt(N / Math.max(1, G.pts.length / 2))));
+      } catch (e) { return false; } // file:// — keep fallback
+      const { sw, sh, data, pts } = G, cnt = pts.length / 2;
+      if (!cnt) return false;
       FACE_H = 6; FACE_W = (FACE_H * sw) / sh;
       const px = FACE_W / sw;
+      // every grid pixel gets a particle; any spare particles double up on random pixels
+      const order = [];
+      for (let i = 0; i < cnt; i++) order.push(i);
+      for (let i = order.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [order[i], order[j]] = [order[j], order[i]]; }
       for (let i = 0; i < N; i++) {
-        const r = Math.random() * total;
-        let a = 0, b = P - 1;
-        while (a < b) { const m = (a + b) >> 1; if (cw[m] < r) a = m + 1; else b = m; }
-        const x = a % sw, y = (a / sw) | 0, l = lv[a];
+        const k = i < cnt ? order[i] : (Math.random() * cnt) | 0;
+        const a = pts[k * 2], l = pts[k * 2 + 1];
+        const x = a % sw, y = (a / sw) | 0;
         const nx = (x / sw - MASK_CX) / MASK_RX, ny = (y / sh - MASK_CY) / MASK_RY;
         const dome = Math.sqrt(Math.max(0, 1 - (nx * nx + ny * ny) * 0.85));
-        face[i * 3] = (x + Math.random() - sw / 2) * px;
-        face[i * 3 + 1] = -(y + Math.random() - sh * ORIGIN_CY) * px;
-        face[i * 3 + 2] = dome * 1.0 + (l - 0.5) * 0.35 + rnd(-0.03, 0.03);
+        const j = i < cnt ? 0.25 : 0.8;
+        face[i * 3] = (x + 0.5 + rnd(-j, j) - sw / 2) * px;
+        face[i * 3 + 1] = -(y + 0.5 + rnd(-j, j) - sh * ORIGIN_CY) * px;
+        face[i * 3 + 2] = dome * 1.0 + (l - 0.5) * 0.3 + rnd(-0.02, 0.02);
         lum[i] = l;
-        const gc = gold(l), o = a * 4, mix = 0.1;
+        const gc = gold(l), o = a * 4, mix = 0.22;
         col[i * 3] = gc[0] * (1 - mix) + (data[o] / 255) * mix;
         col[i * 3 + 1] = gc[1] * (1 - mix) + (data[o + 1] / 255) * mix;
         col[i * 3 + 2] = gc[2] * (1 - mix) + (data[o + 2] / 255) * mix;
