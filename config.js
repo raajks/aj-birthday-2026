@@ -22,7 +22,10 @@ window.BIRTHDAY = {
   // background works best) or point this path to another photo.
   portrait: "public/images/arjoo-portrait.jpg",
 
-  // Line shown under "Happy Birthday, Arjoo!" once the face has formed
+  // Name used in every "Happy Birthday, ..." (hero, particle text, cake, finale)
+  wishName: "Jamuna Ji",
+
+  // Line shown under "Happy Birthday, Jamuna Ji!" once the face has formed
   heroMessage: "Your friendship is the most precious gift I have. Today is all about you ✨",
 
   // Optional song: put an MP3 in assets/ and write e.g. "assets/song.mp3".
@@ -80,8 +83,8 @@ window.BIRTHDAY = {
     "Pata hai, ye website banate waqt main bas ek hi cheez soch raha tha: aap ise dekh ke muskurao. Bas itna hi.",
     "Kuch log zindagi mein aate hain aur sab kuch thoda aasaan bana dete hain. Aap unme se ho. Jis tarah aapne har waqt mera saath diya aur dosti nibhayi, waisa bahut kam log kar paate hain.",
     "Jab mujhe sabse zyada zaroorat thi, aap bina kuch kahe mere saath khadi rahi. Aapki wo help, wo patience, wo \"tension mat lo, ho jaayega\"... sab yaad hai mujhe. Har ek baat. Iske liye dil se thank you.",
-    "Aaj aapka din hai, Jamuna Ji 😄 Main chahta hoon aap aaj aur hamesha aise hi hasti raho, apne saare sapne poore karo, aur kabhi bhi khud ko akela mat samjhna. Aapka ye dost hamesha saath hai.",
-    "Happy Birthday, Arjoo. Thank you for being you. ❤️"
+    "Aaj aapka din hai, Jamuna Ji 😄 Main chahta hoon aap aaj aur hamesha aise hi hasti raho, aur apne saare sapne poore karo.",
+    "Happy Birthday, Jamuna Ji. Thank you for being you. ❤️"
   ],
 
   /* ---------- Final message ---------- */

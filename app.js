@@ -12,8 +12,10 @@
   scrollTo(0, 0);
 
   /* ---------- text fill-ins ---------- */
-  document.title = `Happy Birthday ${C.name} ❤️`;
+  const WISH = C.wishName || C.name; // name used in every "Happy Birthday, ..." line
+  document.title = `Happy Birthday ${WISH} ❤️`;
   $$(".js-name").forEach((e) => (e.textContent = C.name));
+  $$(".js-wish").forEach((e) => (e.textContent = WISH));
   $("#gateImg").src = C.gatePhoto || (C.herPhotos[0] && C.herPhotos[0].src) || C.portrait;
   $("#brandName").textContent = C.nickname || C.name;
   $("#heroEyebrow").textContent = `${bday.getDate()} ${MONTHS[bday.getMonth()]} · Just for you`;
@@ -292,7 +294,7 @@
     burstConfetti(0.5, 0.6, 180);
     setTimeout(() => burstConfetti(0.2, 0.7, 80), 400);
     setTimeout(() => burstConfetti(0.8, 0.7, 80), 700);
-    typeInto(cakeMsg, `Happy Birthday, ${C.name}! 🎉`);
+    typeInto(cakeMsg, `Happy Birthday, ${WISH}! 🎉`);
     setTimeout(() => $("#cutBtn").classList.remove("hidden"), Math.min(ms, 4000));
   };
   $("#cutBtn").addEventListener("click", () => {

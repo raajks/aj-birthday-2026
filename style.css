@@ -107,8 +107,8 @@ main { position: relative; z-index: 2; }
 @media (max-height: 640px) { .gate-medal { width: 110px; margin-bottom: 26px; } }
 
 /* the name: a script with a clear capital A */
-.js-name { font-family: var(--name); font-weight: 700; }
-.hero-title .js-name, .finale-name.js-name { font-size: .86em; }
+.js-name, .js-wish { font-family: var(--name); font-weight: 700; }
+.hero-title .js-wish, .finale-name.js-wish { font-size: .86em; }
 
 /* ---------- buttons ---------- */
 .btn {

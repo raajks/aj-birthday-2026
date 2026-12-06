@@ -388,7 +388,7 @@
     /* ---- "Happy Birthday <name>" particle text (tap the face to morph) ---- */
     let textKey = "";
     function buildText(stacked, maxW, maxH) {
-      const name = CFG.name || "";
+      const name = CFG.wishName || CFG.name || "";
       const W = 1600, H = stacked ? 1500 : 900;
       const c = document.createElement("canvas"); c.width = W; c.height = H;
       const g = c.getContext("2d");
@@ -819,7 +819,7 @@
         if (tw > w * 0.92) g.font = `${wt} ${Math.floor((size * w * 0.92) / tw)}px "${fam}", cursive`;
       };
       fitFont("Happy Birthday", 104); g.fillText("Happy Birthday", w / 2, 82);
-      fitFont(CFG.name, 84, "700", "Dancing Script"); g.fillText(CFG.name, w / 2, 192);
+      const wish = CFG.wishName || CFG.name; fitFont(wish, 84, "700", "Dancing Script"); g.fillText(wish, w / 2, 192);
     });
     const topper = new THREE.Group();
     const tMat = new THREE.MeshBasicMaterial({ map: topperTex, transparent: true, depthWrite: false });
