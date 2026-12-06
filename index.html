@@ -8,8 +8,9 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💖</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Caveat:wght@500;700&family=Playfair+Display:ital,wght@0,500;0,700;1,500;1,700&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Caveat:wght@500;700&family=Playfair+Display:ital,wght@0,500;0,700;1,500;1,700&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="style.css">
+  <link rel="preload" as="image" href="public/images/arjoo-portrait.jpg">
 </head>
 <body class="locked">
 
@@ -52,13 +53,21 @@
   <main>
     <!-- HERO -->
     <section id="hero" class="hero" data-dot="Start">
-      <div class="stage stage-hero" data-scene="hero" aria-label="3D heart"></div>
+      <div class="stage stage-hero" data-scene="hero" aria-label="3D particle portrait"></div>
       <div class="hero-top">
         <p class="eyebrow" id="heroEyebrow">Just for you</p>
+        <div class="countdown" id="countdown"></div>
+      </div>
+      <div class="hero-reveal" id="heroReveal">
+        <p class="hero-pre">Happy Birthday,</p>
+        <h1 class="hero-title"><span class="js-name">you</span>!</h1>
+        <p class="hero-msg" id="heroMsg"></p>
       </div>
       <div class="hero-bottom">
-        <div class="countdown" id="countdown"></div>
-        <p class="hero-hint">Tap the sparkles ✨</p>
+        <div class="hero-actions">
+          <span class="hero-hint">Tap the face ✨</span>
+          <button class="mini-btn" id="heroReplay" aria-label="Replay the animation">↺ Replay</button>
+        </div>
         <div class="scroll-cue"><span></span>Scroll down</div>
       </div>
     </section>

@@ -24,6 +24,7 @@
   $("#finaleTitle").textContent = C.finale.title;
   $("#finaleLine").textContent = C.finale.line;
   if (C.usPhotos[0]) $("#finalePhoto").src = C.usPhotos[0].src;
+  $("#heroMsg").textContent = C.heroMessage || "";
 
   /* ---------- toast ---------- */
   let toastT;
@@ -53,21 +54,29 @@
           document.fonts.load('700 40px "Caveat"'),
           document.fonts.load('400 20px "Poppins"')
         ]),
-        new Promise((r) => setTimeout(r, 4000))
+        new Promise((r) => setTimeout(r, 1800))
       ]).catch(() => {})
     : Promise.resolve();
 
-  Promise.all([Promise.all(C.herPhotos.map((p) => loadImg(p.src))), Promise.all(C.usPhotos.map((p) => loadImg(p.src))), fonts]).then(([her]) => {
-    done++; setPct();
-    const herOk = her.map((im, i) => ({ im, i })).filter((x) => x.im);
-    herIndexMap = herOk.map((x) => x.i);
-    Scenes.gallery.build(herOk.map((x) => x.im));
+  // Only her portrait (for the particle face) and the fonts are needed to open the gate;
+  // the gallery photos keep loading in the background and the ring is built when they arrive.
+  const herLoad = Promise.all(C.herPhotos.map((p) => loadImg(p.src)));
+  C.usPhotos.forEach((p) => loadImg(p.src));
+  const loaderMin = new Promise((r) => setTimeout(r, 700));
+  Promise.all([fonts, Scenes.hero.ready, loaderMin]).then(([, faceOk]) => {
+    if (!faceOk) console.warn("Portrait could not be read for the particle face:", C.portrait);
+    $("#loaderFill").style.width = "100%"; $("#loaderPct").textContent = "100%";
     Scenes.start();
     Scenes.hero.form();
     setTimeout(() => {
       $("#loader").classList.add("done");
       $("#gate").classList.add("show");
-    }, 500);
+    }, 250);
+    herLoad.then((her) => fonts.then(() => {
+      const herOk = her.map((im, i) => ({ im, i })).filter((x) => x.im);
+      herIndexMap = herOk.map((x) => x.i);
+      Scenes.gallery.build(herOk.map((x) => x.im));
+    }));
     if (location.protocol === "file:") {
       setTimeout(() => toast("Tip: open this through http://localhost (XAMPP) or a hosted link for the best experience.", 6000), 1500);
     }
@@ -82,10 +91,22 @@
     document.body.classList.remove("locked");
     document.body.classList.add("started");
     Scenes.hero.reveal();
-    setTimeout(() => {
-      burstConfetti(0.5, 0.65, 120);
-    }, 2200);
   });
+
+  /* ---------- hero: face assembled → birthday reveal ---------- */
+  Scenes.hero.onRevealed = () => {
+    $("#heroReveal").classList.add("show");
+    $("#heroReplay").classList.add("show");
+    S.chime(1.1);
+    burstConfetti(0.5, 0.75, 110);
+  };
+  Scenes.hero.onMorph = (toText) => $("#heroReveal").classList.toggle("dim", toText);
+  Scenes.hero.onReplay = () => {
+    $("#heroReveal").classList.remove("dim");
+    $("#heroReveal").classList.remove("show");
+    $("#heroReplay").classList.remove("show");
+  };
+  $("#heroReplay").addEventListener("click", (e) => { e.stopPropagation(); Scenes.hero.replay(); S.chime(0.8); });
 
   /* ---------- music ---------- */
   $("#musicBtn").addEventListener("click", () => {

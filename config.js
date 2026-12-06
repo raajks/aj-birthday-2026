@@ -17,6 +17,14 @@ window.BIRTHDAY = {
   // Your name for the letter sign-off. Leave empty to show "Aapka best friend".
   fromName: "",
 
+  // Portrait used for the 3D particle face in the opening scene.
+  // To change it, replace this file (a front-facing photo on a darker
+  // background works best) or point this path to another photo.
+  portrait: "public/images/arjoo-portrait.jpg",
+
+  // Line shown under "Happy Birthday, Arjoo!" once the face has formed
+  heroMessage: "Aapki dosti mere liye sabse keemti tohfa hai. Aaj ka din sirf aapke naam ✨",
+
   // Optional song: put an MP3 in assets/ and write e.g. "assets/song.mp3".
   // Empty = built-in music-box melody.
   songUrl: "",
@@ -48,22 +56,22 @@ window.BIRTHDAY = {
   ],
 
   // Quote under the "Us" photos (Hinglish, <em> = highlighted)
-  usNote: "Aaj tak meri koi ladki dost nahi thi. Aap pehli ho, aur sach kahun to <em>sabse acchi</em> bhi.",
+  usNote: "Jab bhi zaroorat padi, aap saath khadi rahi. Aise <em>dosti nibhana</em> har kisi ke bas ki baat nahi.",
 
   /* ---------- Thank-you lines (light up one by one while scrolling) ---------- */
   thankYouLines: [
     "Jab main khud pe yakeen nahi kar paata tha, aapne kiya.",
-    "Jab sab door the, aap saath thi.",
-    "Aapne bina kahe meri har mushkil samjhi, aur bina gine meri help ki.",
-    "Aaj tak meri koi ladki dost nahi rahi... sirf aap ho.",
-    "Meri sabse acchi best friend. ❤️"
+    "Jab bhi zaroorat padi, aap bina kahe saath khadi rahi.",
+    "Aapne har mushkil mein mera saath diya, aur dosti dil se nibhayi.",
+    "Iske liye dil se thank you, Jamuna Ji. 🙏",
+    "Meri sabse acchi dost. ❤️"
   ],
 
   /* ---------- Letter ---------- */
   letterSign: "Hamesha saath,",
   letter: [
     "Pata hai, ye website banate waqt main bas ek hi cheez soch raha tha: aap ise dekh ke muskurao. Bas itna hi.",
-    "Aaj tak meri zindagi mein koi ladki dost nahi rahi. Aap pehli ho, aur sach kahun to aap jaisi dost milna hi bahut badi baat hai. Mujhe aur kisi ki zaroorat bhi nahi lagti.",
+    "Kuch log zindagi mein aate hain aur sab kuch thoda aasaan bana dete hain. Aap unme se ho. Jis tarah aapne har waqt mera saath diya aur dosti nibhayi, waisa bahut kam log kar paate hain.",
     "Jab mujhe sabse zyada zaroorat thi, aap bina kuch kahe mere saath khadi rahi. Aapki wo help, wo patience, wo \"tension mat lo, ho jaayega\"... sab yaad hai mujhe. Har ek baat. Iske liye dil se thank you.",
     "Aaj aapka din hai, Jamuna Ji 😄 Main chahta hoon aap aaj aur hamesha aise hi hasti raho, apne saare sapne poore karo, aur kabhi bhi khud ko akela mat samjhna. Aapka ye dost hamesha saath hai.",
     "Happy Birthday, Arjoo. Thank you for being you. ❤️"

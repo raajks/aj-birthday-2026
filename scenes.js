@@ -14,8 +14,10 @@
 
   const canvas = document.getElementById("gl");
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
-  const PR = Math.min(window.devicePixelRatio || 1, low ? 1.6 : 2);
+  // pixel ratio: capped, and lowered automatically if the device can't keep up (see frame())
+  let PR = Math.min(window.devicePixelRatio || 1, 1.5);
   renderer.setPixelRatio(PR);
+  const uPRu = { value: PR }; // shared by every point shader
   renderer.setClearColor(0x000000, 0);
   renderer.autoClear = false;
   const resize = () => renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
@@ -101,7 +103,7 @@
   // generic twinkling points material
   function sparkleMat(size, opacity = 1, map = null) {
     return new THREE.ShaderMaterial({
-      uniforms: { uTime: { value: 0 }, uSize: { value: size }, uPR: { value: PR }, uOpacity: { value: opacity }, uMap: { value: map } },
+      uniforms: { uTime: { value: 0 }, uSize: { value: size }, uPR: uPRu, uOpacity: { value: opacity }, uMap: { value: map } },
       vertexShader: `
         attribute float aRand; attribute vec3 aColor;
         uniform float uTime, uSize, uPR;
@@ -209,80 +211,165 @@
   })();
 
   /* ======================================================================
-     HERO — particle heart that morphs into "Happy Birthday <name>"
+     HERO — 3D particle face reconstruction from her portrait.
+     The portrait is read locally (never uploaded). Every particle is
+     placed from the photo's own light and edges, so the face is hers.
      ====================================================================== */
   const hero = (() => {
     const el = document.querySelector('[data-scene="hero"]');
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
+    const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
     const group = new THREE.Group(); scene.add(group);
-    const N = low ? 7000 : 12000;
-    const scatter = new Float32Array(N * 3), heart = new Float32Array(N * 3), text = new Float32Array(N * 3);
-    const col = new Float32Array(N * 3), rr = new Float32Array(N);
+    const N = low ? 12000 : 18000;
+    const scatter = new Float32Array(N * 3), face = new Float32Array(N * 3), text = new Float32Array(N * 3);
+    const col = new Float32Array(N * 3), rr = new Float32Array(N), lum = new Float32Array(N);
+    let FACE_H = 6, FACE_W = 4.8;
+    const MASK_CX = 0.5, MASK_CY = 0.4, MASK_RX = 0.43, MASK_RY = 0.47, ORIGIN_CY = 0.37, CONTENT = 0.66;
+
+    const GOLD = [[0.36, 0.16, 0.04], [0.98, 0.64, 0.22], [1.0, 0.88, 0.58]];
+    const gold = (t) => {
+      const [a, b, k] = t < 0.55 ? [GOLD[0], GOLD[1], t / 0.55] : [GOLD[1], GOLD[2], (t - 0.55) / 0.45];
+      return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+    };
+
     for (let i = 0; i < N; i++) {
-      const r = rnd(6, 22), th = rnd(0, TAU), ph = Math.acos(rnd(-1, 1));
-      scatter.set([r * Math.sin(ph) * Math.cos(th), r * Math.cos(ph) * 0.6, r * Math.sin(ph) * Math.sin(th) - 4], i * 3);
-      const t = rnd(0, TAU), surf = Math.random() < 0.5;
-      const k = surf ? 1 - Math.random() * 0.03 : Math.sqrt(Math.random());
-      const x = 16 * Math.pow(Math.sin(t), 3), y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
-      const zr = Math.sqrt(Math.max(0, 1 - k * k));
-      heart.set([x * 0.2 * k, (y + 2.5) * 0.2 * k, rnd(-1, 1) * zr * 1.4], i * 3);
-      const c = paletteColor(); col.set([c.r, c.g, c.b], i * 3);
-      rr[i] = Math.random();
+      const r = rnd(5, 20), th = rnd(0, TAU), ph = Math.acos(rnd(-1, 1));
+      scatter.set([r * Math.sin(ph) * Math.cos(th), r * Math.cos(ph) * 0.7, r * Math.sin(ph) * Math.sin(th) - 3], i * 3);
+      // fallback shape (only used if the portrait cannot be read): a soft oval
+      const a = rnd(0, TAU), k = Math.sqrt(Math.random());
+      face.set([Math.cos(a) * k * 2.3, Math.sin(a) * k * 3, rnd(-0.3, 0.3)], i * 3);
+      rr[i] = Math.random(); lum[i] = 0.6;
+      col.set(gold(rnd(0.3, 1)), i * 3);
     }
-    text.set(heart);
+    text.set(face);
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.BufferAttribute(scatter, 3));
-    geo.setAttribute("aHeart", new THREE.BufferAttribute(heart, 3));
+    geo.setAttribute("aFace", new THREE.BufferAttribute(face, 3));
     geo.setAttribute("aText", new THREE.BufferAttribute(text, 3));
     geo.setAttribute("aColor", new THREE.BufferAttribute(col, 3));
     geo.setAttribute("aRand", new THREE.BufferAttribute(rr, 1));
-    const U = { uTime: { value: 0 }, uForm: { value: 0 }, uMorph: { value: 0 }, uBeat: { value: 0 }, uSize: { value: low ? 0.2 : 0.17 }, uPR: { value: PR } };
+    geo.setAttribute("aLum", new THREE.BufferAttribute(lum, 1));
+    const U = {
+      uTime: { value: 0 }, uAppear: { value: 0 }, uForm: { value: 0 }, uMorph: { value: 0 },
+      uDepth: { value: 0 }, uSweep: { value: -99 }, uSize: { value: low ? 0.078 : 0.058 }, uPR: uPRu, uAlpha: { value: low ? 0.78 : 0.58 }
+    };
     const mat = new THREE.ShaderMaterial({
       uniforms: U,
       vertexShader: `
-        attribute vec3 aHeart; attribute vec3 aText; attribute vec3 aColor; attribute float aRand;
-        uniform float uTime, uForm, uMorph, uBeat, uSize, uPR;
+        attribute vec3 aFace; attribute vec3 aText; attribute vec3 aColor; attribute float aRand; attribute float aLum;
+        uniform float uTime, uAppear, uForm, uMorph, uDepth, uSweep, uSize, uPR, uAlpha;
         varying vec3 vC; varying float vA;
         void main(){
-          float f = clamp(uForm * 1.6 - aRand * 0.6, 0.0, 1.0); f = f * f * (3.0 - 2.0 * f);
+          float f = clamp(uForm * 1.7 - aRand * 0.7, 0.0, 1.0); f = f * f * (3.0 - 2.0 * f);
           float m = clamp(uMorph * 1.6 - aRand * 0.6, 0.0, 1.0); m = m * m * (3.0 - 2.0 * m);
-          vec3 h = aHeart * (1.0 + uBeat * 0.07);
-          vec3 target = mix(h, aText, m);
-          float mid = sin(m * 3.14159);
-          target += normalize(position + vec3(0.001)) * mid * 1.6 * aRand;
+          vec3 fc = vec3(aFace.xy, aFace.z * uDepth);
+          vec3 target = mix(fc, aText, m);
+          target += normalize(position + vec3(0.001)) * sin(m * 3.14159) * 1.4 * aRand;
           vec3 p = mix(position, target, f);
-          float wob = 0.03 + (1.0 - f) * 0.5;
+          // particles spiral in instead of flying straight
+          float ang = f * (1.0 - f) * 4.0 * (aRand - 0.5) * 2.4;
+          p.xy = mat2(cos(ang), sin(ang), -sin(ang), cos(ang)) * p.xy;
+          float wob = 0.01 + (1.0 - f) * 0.55;
           p += vec3(sin(uTime * 0.9 + aRand * 31.0), cos(uTime * 0.7 + aRand * 17.0), sin(uTime * 0.6 + aRand * 11.0)) * wob;
           vec4 mv = modelViewMatrix * vec4(p, 1.0);
           gl_Position = projectionMatrix * mv;
-          float tw = 0.65 + 0.35 * sin(uTime * 3.0 + aRand * 50.0);
-          gl_PointSize = uSize * uPR * (0.55 + aRand * 0.9) * tw * (300.0 / -mv.z);
-          vC = aColor; vA = (0.55 + 0.45 * tw) * (0.35 + 0.65 * f);
+          float faceK = f * (1.0 - m);
+          float sweep = exp(-pow((target.x + target.y * 0.35 - uSweep) * 1.5, 2.0)) * faceK;
+          float tw = 0.78 + 0.22 * sin(uTime * 2.6 + aRand * 50.0);
+          float sizeK = mix(2.2, mix(0.55 + aLum * 0.75, 1.05, m), f);
+          gl_PointSize = uSize * uPR * (0.6 + aRand * 0.6) * sizeK * (1.0 + sweep * 0.8) * (300.0 / -mv.z);
+          vC = aColor * (1.0 + sweep * 1.4);
+          vA = uAppear * tw * mix(1.25, (0.15 + 0.85 * aLum) * uAlpha, faceK) * (0.5 + 0.5 * f);
         }`,
       fragmentShader: `
         varying vec3 vC; varying float vA;
-        void main(){ float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.0, d); a = pow(a, 1.5);
+        void main(){ float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.0, d); a = pow(a, 1.7);
           gl_FragColor = vec4(vC, a * vA); }`,
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
     });
     const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; group.add(pts);
-    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xff4f86, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false }));
-    halo.scale.set(16, 16, 1); halo.position.z = -2; group.add(halo);
+    // soft golden glow behind the face (cheap stand-in for a bloom pass)
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffa94d, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    halo.scale.set(13, 13, 1); halo.position.z = -2.5; group.add(halo);
 
-    let textW = 6.8, textH = 6.2, layout = "", morphed = false, revealed = false;
+    /* ---- read the portrait and turn it into particle targets ---- */
+    function sampleFace(img) {
+      const sw = low ? 180 : 230, sh = Math.round((sw * img.naturalHeight) / img.naturalWidth);
+      const c = document.createElement("canvas"); c.width = sw; c.height = sh;
+      const g = c.getContext("2d");
+      g.drawImage(img, 0, 0, sw, sh);
+      let data;
+      try { data = g.getImageData(0, 0, sw, sh).data; } catch (e) { return false; } // file:// — keep fallback
+      const P = sw * sh, L = new Float32Array(P), M = new Float32Array(P);
+      
+      for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
+        const p = y * sw + x, o = p * 4;
+        L[p] = (0.299 * data[o] + 0.587 * data[o + 1] + 0.114 * data[o + 2]) / 255;
+        const nx = (x / sw - MASK_CX) / MASK_RX, ny = (y / sh - MASK_CY) / MASK_RY;
+        const d = Math.sqrt(nx * nx + ny * ny);
+        const t = clamp((1.02 - d) / 0.22, 0, 1); M[p] = t * t * (3 - 2 * t);
+      }
+      // auto levels from inside the face oval, so the background drops out
+      const vals = [];
+      for (let p = 0; p < P; p += 3) if (M[p] > 0.6) vals.push(L[p]);
+      vals.sort((a, b) => a - b);
+      const q = (k) => vals[Math.min(vals.length - 1, Math.floor(vals.length * k))] || 0;
+      const lo = q(0.4), hi = Math.max(lo + 0.05, q(0.99));
+      const lv = new Float32Array(P), cw = new Float64Array(P);
+      let total = 0;
+      for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
+        const p = y * sw + x;
+        const l = clamp((L[p] - lo) / (hi - lo), 0, 1);
+        lv[p] = l;
+        const gx = x > 0 && x < sw - 1 ? L[p + 1] - L[p - 1] : 0;
+        const gy = y > 0 && y < sh - 1 ? L[p + sw] - L[p - sw] : 0;
+        const edge = clamp((Math.abs(gx) + Math.abs(gy)) / (hi - lo) * 1.2, 0, 1);
+        const w = (Math.pow(l, 1.9) + edge * 0.55) * M[p];
+        total += w; cw[p] = total;
+      }
+      if (total <= 0) return false;
+      FACE_H = 6; FACE_W = (FACE_H * sw) / sh;
+      const px = FACE_W / sw;
+      for (let i = 0; i < N; i++) {
+        const r = Math.random() * total;
+        let a = 0, b = P - 1;
+        while (a < b) { const m = (a + b) >> 1; if (cw[m] < r) a = m + 1; else b = m; }
+        const x = a % sw, y = (a / sw) | 0, l = lv[a];
+        const nx = (x / sw - MASK_CX) / MASK_RX, ny = (y / sh - MASK_CY) / MASK_RY;
+        const dome = Math.sqrt(Math.max(0, 1 - (nx * nx + ny * ny) * 0.85));
+        face[i * 3] = (x + Math.random() - sw / 2) * px;
+        face[i * 3 + 1] = -(y + Math.random() - sh * ORIGIN_CY) * px;
+        face[i * 3 + 2] = dome * 1.0 + (l - 0.5) * 0.35 + rnd(-0.03, 0.03);
+        lum[i] = l;
+        const gc = gold(l), o = a * 4, mix = 0.1;
+        col[i * 3] = gc[0] * (1 - mix) + (data[o] / 255) * mix;
+        col[i * 3 + 1] = gc[1] * (1 - mix) + (data[o + 1] / 255) * mix;
+        col[i * 3 + 2] = gc[2] * (1 - mix) + (data[o + 2] / 255) * mix;
+      }
+      geo.attributes.aFace.needsUpdate = true;
+      geo.attributes.aLum.needsUpdate = true;
+      geo.attributes.aColor.needsUpdate = true;
+      return true;
+    }
+    const ready = new Promise((res) => {
+      const img = new Image();
+      img.onload = () => res(sampleFace(img));
+      img.onerror = () => res(false);
+      img.src = CFG.portrait || "public/images/arjoo-portrait.jpg";
+    });
 
-    function buildText(stacked) {
-      layout = stacked ? "stacked" : "wide";
+    /* ---- "Happy Birthday <name>" particle text (tap the face to morph) ---- */
+    let textKey = "";
+    function buildText(stacked, maxW, maxH) {
       const name = CFG.name || "";
       const W = 1600, H = stacked ? 1500 : 900;
       const c = document.createElement("canvas"); c.width = W; c.height = H;
       const g = c.getContext("2d");
       g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle";
-      const fit = (font, size, str, maxW) => {
+      const fit = (font, size, str, mw) => {
         g.font = font.replace("SIZE", size + "px");
         const w = g.measureText(str).width;
-        if (w > maxW) g.font = font.replace("SIZE", Math.floor(size * maxW / w) + "px");
+        if (w > mw) g.font = font.replace("SIZE", Math.floor((size * mw) / w) + "px");
       };
       const serif = 'italic 500 SIZE "Playfair Display", Georgia, serif';
       const script = '400 SIZE "Great Vibes", "Brush Script MT", cursive';
@@ -295,67 +382,107 @@
         fit(script, 400, name, W * 0.9); g.fillText(name, W / 2, 570);
       }
       const data = g.getImageData(0, 0, W, H).data, px = [];
-      const step = 3;
       let minX = W, maxX = 0, minY = H, maxY = 0;
-      for (let y = 0; y < H; y += step) for (let x = 0; x < W; x += step) {
+      for (let y = 0; y < H; y += 3) for (let x = 0; x < W; x += 3) {
         if (data[(y * W + x) * 4 + 3] > 130) {
           px.push(x, y);
           if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y;
         }
       }
       if (!px.length) return;
-      const worldW = stacked ? 7.4 : 12;
-      const s = worldW / (maxX - minX), cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
-      textW = worldW; textH = (maxY - minY) * s;
-      const n = px.length / 2;
+      const s = Math.min(maxW / (maxX - minX), maxH / (maxY - minY));
+      const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2, n = px.length / 2;
       for (let i = 0; i < N; i++) {
         const j = ((Math.random() * n) | 0) * 2;
-        text[i * 3] = (px[j] - cx) * s + rnd(-0.02, 0.02);
-        text[i * 3 + 1] = -(px[j + 1] - cy) * s + rnd(-0.02, 0.02);
-        text[i * 3 + 2] = rnd(-0.15, 0.15);
+        text[i * 3] = (px[j] - cx) * s + rnd(-0.015, 0.015);
+        text[i * 3 + 1] = -(px[j + 1] - cy) * s + rnd(-0.015, 0.015);
+        text[i * 3 + 2] = rnd(-0.12, 0.12);
       }
       geo.attributes.aText.needsUpdate = true;
     }
 
     function onAspect(a) {
-      const want = a < 0.85 ? "stacked" : "wide";
-      if (want !== layout) buildText(want === "stacked");
-      // keep the shape in the clear band between the top label and the countdown
-      const h = Math.max(6.6, textH);
-      const d = fitDistance(camera, Math.max(7, textW), h, a, 0.9, 0.54);
-      const shift = h * 0.1;
-      camera.position.set(0, -shift, d);
-      camera.lookAt(0, -shift, 0);
+      const t = Math.tan((camera.fov * Math.PI) / 360);
+      const portrait = a < 0.85, wide = a > 1.25;
+      // wide screens: big face on the left, title on the right (see .hero-reveal CSS)
+      // narrow screens: face between the countdown (top) and the title (bottom)
+      const frac = wide ? 0.6 : portrait ? 0.44 : 0.42;  // face height as share of the view
+      const fx = wide ? 0.34 : 0.5, fy = wide ? 0.53 : 0.435; // face centre on screen (0..1)
+      const maxWfrac = wide ? 0.5 : 0.82;
+      const d = Math.max((FACE_H * CONTENT) / frac / 2 / t, (FACE_W * 0.9) / maxWfrac / 2 / t / a);
+      const Hv = 2 * d * t, Wv = Hv * a;
+      const cx = (0.5 - fx) * Wv, cy = (fy - 0.5) * Hv;
+      camera.position.set(cx, cy, d);
+      camera.lookAt(cx, cy, 0);
+      const key = (portrait ? "s" : "w") + Math.round(a * 10);
+      if (key !== textKey) { textKey = key; buildText(portrait, Wv * (wide ? 0.58 : 0.86), FACE_H * CONTENT * 1.15); }
     }
 
-    let beatPhase = 0;
+    // parallax: mouse everywhere + drag/touch on the hero
+    const drag = { on: false, x: 0, y: 0, sx: 0, sy: 0, moved: 0 };
+    el.addEventListener("pointerdown", (e) => { drag.on = true; drag.sx = e.clientX; drag.sy = e.clientY; drag.moved = 0; });
+    addEventListener("pointermove", (e) => {
+      if (!drag.on) return;
+      const w = el.clientWidth || innerWidth;
+      drag.moved = Math.max(drag.moved, Math.abs(e.clientX - drag.sx));
+      drag.x = clamp(((e.clientX - drag.sx) / w) * 2.2, -0.9, 0.9);
+      drag.y = clamp(((e.clientY - drag.sy) / w) * 1.2, -0.4, 0.4);
+    });
+    const endDrag = () => { drag.on = false; };
+    addEventListener("pointerup", endDrag); addEventListener("pointercancel", endDrag);
+
+    let revealed = false, sweeping = false, morphed = false, tl = null, sweepT = 0;
     function update(dt, t) {
       U.uTime.value = t;
-      beatPhase = (beatPhase + dt) % 1.15;
-      const p = beatPhase;
-      const b = p < 0.16 ? Math.sin((p / 0.16) * Math.PI) : p > 0.24 && p < 0.4 ? 0.6 * Math.sin(((p - 0.24) / 0.16) * Math.PI) : 0;
-      U.uBeat.value = b * (1 - U.uMorph.value);
-      halo.material.opacity = 0.16 + b * 0.12 * (1 - U.uMorph.value) + U.uMorph.value * 0.06;
-      group.rotation.y += ((mouse.sx * 0.35 + Math.sin(t * 0.3) * 0.12) - group.rotation.y) * 0.05;
-      group.rotation.x += ((mouse.sy * 0.15) - group.rotation.x) * 0.05;
-      group.position.y = Math.sin(t * 0.8) * 0.08 + 0.15;
+      if (!drag.on) { drag.x *= 0.94; drag.y *= 0.94; }
+      const ry = mouse.sx * 0.45 + drag.x + Math.sin(t * 0.25) * 0.07;
+      const rx = mouse.sy * 0.22 + drag.y;
+      group.rotation.y += (ry - group.rotation.y) * 0.06;
+      group.rotation.x += (rx - group.rotation.x) * 0.06;
+      group.position.y = Math.sin(t * 0.7) * 0.05;
+      halo.material.opacity = 0.05 + U.uForm.value * 0.13 * (1 - U.uMorph.value * 0.4);
+      if (sweeping) { sweepT += dt; U.uSweep.value = -FACE_W * 1.3 + ((sweepT % 6.5) / 2.6) * FACE_W * 2.6; }
+      else U.uSweep.value = -99;
     }
 
     function toggle(to) {
       morphed = to === undefined ? !morphed : to;
-      gsap.to(U.uMorph, { value: morphed ? 1 : 0, duration: 2.8, ease: "power2.inOut" });
+      gsap.to(U.uMorph, { value: morphed ? 1 : 0, duration: 2.6, ease: "power2.inOut" });
+      api.onMorph && api.onMorph(morphed);
     }
     el.addEventListener("click", () => {
-      if (!revealed) return;
+      if (!revealed || drag.moved > 8) return;
       toggle(); window.Sound && Sound.chime(morphed ? 1 : 0.75);
     });
 
-    return {
+    const api = {
       view: addView(el, scene, camera, update, onAspect),
-      form() { gsap.to(U.uForm, { value: 1, duration: 3.4, ease: "power2.out", delay: 0.2 }); },
-      reveal() { revealed = true; setTimeout(() => toggle(true), 1600); },
-      buildText: () => buildText(layout === "stacked")
+      ready,
+      onRevealed: null, onReplay: null,
+      // before the gate: golden particles drift in from the dark
+      form() { gsap.to(U.uAppear, { value: 1, duration: 2.8, ease: "power2.out", delay: 0.2 }); },
+      // after the gate: particles travel in and assemble her face, then gain depth
+      reveal() {
+        if (tl) tl.kill();
+        revealed = false; sweeping = false; sweepT = 0;
+        tl = gsap.timeline();
+        tl.to(U.uAppear, { value: 1, duration: 0.6 })
+          .to(U.uForm, { value: 1, duration: 5.2, ease: "power2.inOut" })
+          .to(U.uDepth, { value: 1, duration: 1.8, ease: "power2.out" }, "-=1.4")
+          .call(() => { revealed = true; sweeping = true; api.onRevealed && api.onRevealed(); });
+      },
+      replay() {
+        if (tl) tl.kill();
+        revealed = false; sweeping = false; morphed = false;
+        api.onReplay && api.onReplay();
+        tl = gsap.timeline();
+        tl.to(U.uMorph, { value: 0, duration: 0.8 })
+          .to(U.uDepth, { value: 0, duration: 0.6 }, "<")
+          .to(U.uForm, { value: 0, duration: 1.6, ease: "power2.in" }, "<0.2")
+          .call(() => api.reveal());
+      }
     };
+    return api;
   })();
 
   /* ======================================================================
@@ -442,6 +569,7 @@
       scene.add(floorRing);
       dust = makePoints(low ? 160 : 300, () => [rnd(-R * 1.6, R * 1.6), rnd(-1, 3.2), rnd(-R * 1.6, R * 1.6)], 0.07, 0.8);
       scene.add(dust);
+      if (api.view) api.view.aspect = 0; // ring radius changed: re-frame the camera
     }
 
     function onAspect(a) {
@@ -937,9 +1065,23 @@
 
   /* ---------------- render loop ---------------- */
   const clock = new THREE.Clock();
+  let perfT = 0, perfN = 0, perfSkip = 60;
   function frame() {
     requestAnimationFrame(frame);
-    const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+    const raw = clock.getDelta();
+    const dt = Math.min(raw, 0.05), t = clock.elapsedTime;
+    // adaptive quality: if the average frame rate stays below ~40fps, render fewer pixels
+    if (perfSkip > 0) perfSkip--;
+    else if (!document.hidden && raw < 0.5) {
+      perfT += raw; perfN++;
+      if (perfT > 2) {
+        const fps = perfN / perfT; perfT = 0; perfN = 0;
+        if (fps < 40 && PR > 0.75) {
+          PR = Math.max(0.75, PR - 0.25);
+          renderer.setPixelRatio(PR); uPRu.value = PR; resize(); perfSkip = 30;
+        }
+      }
+    }
     const Wd = canvas.clientWidth, Hd = canvas.clientHeight;
     renderer.setScissorTest(false);
     renderer.clear();
