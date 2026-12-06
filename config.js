@@ -91,7 +91,6 @@ window.BIRTHDAY = {
   /* ---------- Letter (kept in Hinglish) ---------- */
   letterSign: "Hamesha saath,",
   letter: [
-    "Pata hai, ye website banate waqt main bas ek hi cheez soch raha tha: aap ise dekh ke muskurao. Bas itna hi.",
     "Kuch log zindagi mein aate hain aur sab kuch thoda aasaan bana dete hain. Aap unme se ho. Jis tarah aapne har waqt mera saath diya aur dosti nibhayi, waisa bahut kam log kar paate hain.",
     "Jab mujhe sabse zyada zaroorat thi, aap bina kuch kahe mere saath khadi rahi. Aapki wo help, wo patience, wo \"tension mat lo, ho jaayega\"... sab yaad hai mujhe. Har ek baat. Iske liye dil se thank you.",
     "Aaj aapka din hai, Jamuna Ji 😄 Main chahta hoon aap aaj aur hamesha aise hi hasti raho, aur apne saare sapne poore karo.",
