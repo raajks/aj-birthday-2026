@@ -222,7 +222,7 @@
     const group = new THREE.Group(); scene.add(group);
     const N = low ? 12000 : 18000;
     const scatter = new Float32Array(N * 3), face = new Float32Array(N * 3), text = new Float32Array(N * 3);
-    const col = new Float32Array(N * 3), rr = new Float32Array(N), lum = new Float32Array(N);
+    const col = new Float32Array(N * 3), gld = new Float32Array(N * 3), rr = new Float32Array(N), lum = new Float32Array(N);
     let FACE_H = 6, FACE_W = 4.8;
     const MASK_CX = 0.5, MASK_CY = 0.4, MASK_RX = 0.43, MASK_RY = 0.47, ORIGIN_CY = 0.37, CONTENT = 0.66;
 
@@ -239,7 +239,7 @@
       const a = rnd(0, TAU), k = Math.sqrt(Math.random());
       face.set([Math.cos(a) * k * 2.3, Math.sin(a) * k * 3, rnd(-0.3, 0.3)], i * 3);
       rr[i] = Math.random(); lum[i] = 0.6;
-      col.set(gold(rnd(0.3, 1)), i * 3);
+      col.set(gold(rnd(0.3, 1)), i * 3); gld.set(col.subarray(i * 3, i * 3 + 3), i * 3);
     }
     text.set(face);
     const geo = new THREE.BufferGeometry();
@@ -247,18 +247,19 @@
     geo.setAttribute("aFace", new THREE.BufferAttribute(face, 3));
     geo.setAttribute("aText", new THREE.BufferAttribute(text, 3));
     geo.setAttribute("aColor", new THREE.BufferAttribute(col, 3));
+    geo.setAttribute("aGold", new THREE.BufferAttribute(gld, 3));
     geo.setAttribute("aRand", new THREE.BufferAttribute(rr, 1));
     geo.setAttribute("aLum", new THREE.BufferAttribute(lum, 1));
     const U = {
       uTime: { value: 0 }, uAppear: { value: 0 }, uForm: { value: 0 }, uMorph: { value: 0 },
-      uDepth: { value: 0 }, uSweep: { value: -99 }, uSize: { value: low ? 0.078 : 0.058 }, uPR: uPRu, uAlpha: { value: low ? 0.78 : 0.58 }
+      uDepth: { value: 0 }, uSweep: { value: -99 }, uSize: { value: low ? 0.078 : 0.058 }, uPR: uPRu, uAlpha: { value: 0.92 }
     };
     const mat = new THREE.ShaderMaterial({
       uniforms: U,
       vertexShader: `
-        attribute vec3 aFace; attribute vec3 aText; attribute vec3 aColor; attribute float aRand; attribute float aLum;
+        attribute vec3 aFace; attribute vec3 aText; attribute vec3 aColor; attribute vec3 aGold; attribute float aRand; attribute float aLum;
         uniform float uTime, uAppear, uForm, uMorph, uDepth, uSweep, uSize, uPR, uAlpha;
-        varying vec3 vC; varying float vA;
+        varying vec3 vC; varying float vA, vK;
         void main(){
           float f = clamp(uForm * 1.7 - aRand * 0.7, 0.0, 1.0); f = f * f * (3.0 - 2.0 * f);
           float m = clamp(uMorph * 1.6 - aRand * 0.6, 0.0, 1.0); m = m * m * (3.0 - 2.0 * m);
@@ -276,16 +277,21 @@
           float faceK = f * (1.0 - m);
           float sweep = exp(-pow((target.x + target.y * 0.35 - uSweep) * 1.5, 2.0)) * faceK;
           float tw = 0.78 + 0.22 * sin(uTime * 2.6 + aRand * 50.0);
-          float sizeK = mix(2.2, mix(0.55 + aLum * 0.75, 1.05, m), f);
+          float sizeK = mix(2.2, mix(mix(1.05, 1.35, faceK) + aLum * 0.25, 1.05, m), f);
           gl_PointSize = uSize * uPR * (0.6 + aRand * 0.6) * sizeK * (1.0 + sweep * 0.8) * (300.0 / -mv.z);
-          vC = aColor * (1.0 + sweep * 1.4);
-          vA = uAppear * tw * mix(1.25, (0.15 + 0.85 * aLum) * uAlpha, faceK) * (0.5 + 0.5 * f);
+          // golden while flying / as text, the photo's real colours while it is a face
+          vC = mix(aGold, aColor, faceK) * (1.0 + sweep * mix(1.1, 0.4, faceK));
+          vK = faceK;
+          vA = uAppear * mix(tw, 1.0, faceK) * mix(1.25, uAlpha, faceK) * (0.5 + 0.5 * f);
         }`,
       fragmentShader: `
-        varying vec3 vC; varying float vA;
-        void main(){ float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.0, d); a = pow(a, 1.7);
-          gl_FragColor = vec4(vC, a * vA); }`,
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+        varying vec3 vC; varying float vA, vK;
+        // premultiplied output: vK = 0 glows additively, vK = 1 paints real (non-glowing) colour
+        void main(){ float d = length(gl_PointCoord - 0.5); float a = mix(pow(smoothstep(0.5, 0.0, d), 1.7), smoothstep(0.5, 0.2, d), vK);
+          float al = a * vA; gl_FragColor = vec4(vC * al, al * vK); }`,
+      transparent: true, depthWrite: false, blending: THREE.CustomBlending,
+      blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+      blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor
     });
     const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; group.add(pts);
     // soft golden glow behind the face (cheap stand-in for a bloom pass)
@@ -315,6 +321,7 @@
       vals.sort((a, b) => a - b);
       const q = (k) => vals[Math.min(vals.length - 1, Math.floor(vals.length * k))] || 0;
       const lo = q(0.4), hi = Math.max(lo + 0.05, q(0.99));
+      const clo = q(0.03), chi = Math.max(clo + 0.05, q(0.995)); // gentler levels for the real colours
       const lv = new Float32Array(P), cw = new Float64Array(P);
       let total = 0;
       for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
@@ -324,7 +331,10 @@
         const gx = x > 0 && x < sw - 1 ? L[p + 1] - L[p - 1] : 0;
         const gy = y > 0 && y < sh - 1 ? L[p + sw] - L[p - sw] : 0;
         const edge = clamp((Math.abs(gx) + Math.abs(gy)) / (hi - lo) * 1.2, 0, 1);
-        const w = (Math.pow(l, 1.9) + edge * 0.55) * M[p];
+        // grey wall behind her (bright but colourless) gets few particles
+        const o4 = p * 4, mx = Math.max(data[o4], data[o4 + 1], data[o4 + 2]), mn = Math.min(data[o4], data[o4 + 1], data[o4 + 2]);
+        const wall = (mx - mn) < 22 && L[p] > 0.28 ? 0.22 : 1;
+        const w = (0.25 + Math.pow(l, 1.3) * 0.75 + edge * 0.5) * M[p] * wall;
         total += w; cw[p] = total;
       }
       if (total <= 0) return false;
@@ -341,14 +351,24 @@
         face[i * 3 + 1] = -(y + Math.random() - sh * ORIGIN_CY) * px;
         face[i * 3 + 2] = dome * 1.0 + (l - 0.5) * 0.35 + rnd(-0.03, 0.03);
         lum[i] = l;
-        const gc = gold(l), o = a * 4, mix = 0.1;
-        col[i * 3] = gc[0] * (1 - mix) + (data[o] / 255) * mix;
-        col[i * 3 + 1] = gc[1] * (1 - mix) + (data[o + 1] / 255) * mix;
-        col[i * 3 + 2] = gc[2] * (1 - mix) + (data[o + 2] / 255) * mix;
+        // real colour from the photo: contrast from the levels above, a little extra saturation
+        const o = a * 4, R0 = data[o] / 255, G0 = data[o + 1] / 255, B0 = data[o + 2] / 255;
+        const Lo = 0.299 * R0 + 0.587 * G0 + 0.114 * B0;
+        const ct = clamp((Lo - clo) / (chi - clo), 0, 1);
+        const grey = (Math.max(R0, G0, B0) - Math.min(R0, G0, B0)) < 0.086 && Lo > 0.28 ? 0.45 : 1;
+        const k = grey * Math.min(3, (0.16 + 0.8 * Math.pow(ct, 0.8)) / Math.max(Lo, 0.03));
+        const sat = 1.35;
+        const gc = gold(l);
+        [R0, G0, B0].forEach((v, j) => {
+          const c = Lo * k + (v - Lo) * k * sat;
+          col[i * 3 + j] = clamp(c * 0.95 + gc[j] * 0.05, 0, 1);
+          gld[i * 3 + j] = gc[j];
+        });
       }
       geo.attributes.aFace.needsUpdate = true;
       geo.attributes.aLum.needsUpdate = true;
       geo.attributes.aColor.needsUpdate = true;
+      geo.attributes.aGold.needsUpdate = true;
       return true;
     }
     const ready = new Promise((res) => {
