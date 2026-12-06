@@ -14,6 +14,7 @@
   /* ---------- text fill-ins ---------- */
   document.title = `Happy Birthday ${C.name} ❤️`;
   $$(".js-name").forEach((e) => (e.textContent = C.name));
+  $("#gateImg").src = C.gatePhoto || (C.herPhotos[0] && C.herPhotos[0].src) || C.portrait;
   $("#brandName").textContent = C.nickname || C.name;
   $("#heroEyebrow").textContent = `${bday.getDate()} ${MONTHS[bday.getMonth()]} · Just for you`;
   $(".finale .eyebrow").textContent = `${String(bday.getDate()).padStart(2, "0")} · ${String(bday.getMonth() + 1).padStart(2, "0")} · always`;
@@ -50,6 +51,7 @@
     ? Promise.race([
         Promise.all([
           document.fonts.load('400 80px "Great Vibes"'),
+          document.fonts.load('700 80px "Dancing Script"'),
           document.fonts.load('italic 500 80px "Playfair Display"'),
           document.fonts.load('700 40px "Caveat"'),
           document.fonts.load('400 20px "Poppins"')

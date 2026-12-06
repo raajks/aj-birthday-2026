@@ -399,7 +399,7 @@
         if (w > mw) g.font = font.replace("SIZE", Math.floor((size * mw) / w) + "px");
       };
       const serif = 'italic 500 SIZE "Playfair Display", Georgia, serif';
-      const script = '400 SIZE "Great Vibes", "Brush Script MT", cursive';
+      const script = '700 SIZE "Dancing Script", "Great Vibes", cursive'; // clear capital A for the name
       if (stacked) {
         fit(serif, 230, "Happy", W * 0.9); g.fillText("Happy", W / 2, 230);
         fit(serif, 230, "Birthday", W * 0.92); g.fillText("Birthday", W / 2, 500);
@@ -534,7 +534,7 @@
       roundRect(g, 0, 0, w, h, 22); g.fillStyle = "#f7e6ea"; g.fill();
       g.strokeStyle = "rgba(200,120,150,.35)"; g.lineWidth = 3; roundRect(g, 22, 22, w - 44, h - 44, 14); g.stroke();
       g.fillStyle = "#ff5c8a"; heartPath(g, w / 2, h / 2 - 30, 120); g.fill();
-      g.fillStyle = "#9b4a6b"; g.textAlign = "center"; g.font = '64px "Great Vibes", cursive'; g.fillText(CFG.name || "you", w / 2, h / 2 + 110);
+      g.fillStyle = "#9b4a6b"; g.textAlign = "center"; g.font = '700 56px "Dancing Script", cursive'; g.fillText(CFG.name || "you", w / 2, h / 2 + 110);
     });
 
     function cardTexture(img, i) {
@@ -813,13 +813,13 @@
       const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "#fff3c8"); gr.addColorStop(0.5, "#f1c56e"); gr.addColorStop(1, "#c9923f");
       g.fillStyle = gr; g.textAlign = "center"; g.textBaseline = "middle";
       g.shadowColor = "rgba(120,60,0,.6)"; g.shadowBlur = 6;
-      const fitFont = (str, size) => {
-        g.font = `400 ${size}px "Great Vibes", cursive`;
+      const fitFont = (str, size, wt = "400", fam = "Great Vibes") => {
+        g.font = `${wt} ${size}px "${fam}", cursive`;
         const tw = g.measureText(str).width;
-        if (tw > w * 0.92) g.font = `400 ${Math.floor((size * w * 0.92) / tw)}px "Great Vibes", cursive`;
+        if (tw > w * 0.92) g.font = `${wt} ${Math.floor((size * w * 0.92) / tw)}px "${fam}", cursive`;
       };
       fitFont("Happy Birthday", 104); g.fillText("Happy Birthday", w / 2, 82);
-      fitFont(CFG.name, 96); g.fillText(CFG.name, w / 2, 192);
+      fitFont(CFG.name, 84, "700", "Dancing Script"); g.fillText(CFG.name, w / 2, 192);
     });
     const topper = new THREE.Group();
     const tMat = new THREE.MeshBasicMaterial({ map: topperTex, transparent: true, depthWrite: false });

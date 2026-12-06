@@ -12,6 +12,7 @@
   --glass: rgba(255, 255, 255, 0.06);
   --glass-line: rgba(255, 255, 255, 0.14);
   --script: "Great Vibes", "Brush Script MT", cursive;
+  --name: "Dancing Script", "Great Vibes", cursive;
   --serif: "Playfair Display", Georgia, serif;
   --hand: "Caveat", "Comic Sans MS", cursive;
   --sans: "Poppins", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -69,6 +70,45 @@ main { position: relative; z-index: 2; }
 .gate-eyebrow { text-transform: uppercase; letter-spacing: .35em; font-size: 11px; color: var(--gold); margin-bottom: 10px; }
 .gate-title { font-family: var(--serif); font-weight: 500; font-size: clamp(34px, 7vw, 58px); line-height: 1.1; margin-bottom: 12px; }
 .gate-sub { color: var(--muted); font-size: 14px; margin-bottom: 26px; }
+
+/* glowing photo medallion above "Open it" */
+.gate-medal { position: relative; width: clamp(130px, 34vw, 190px); aspect-ratio: 1; margin: 0 auto 34px; }
+.gm-glow { position: absolute; inset: -38%; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,92,138,.45) 0%, rgba(246,210,139,.18) 38%, transparent 68%);
+  animation: gmPulse 3.2s ease-in-out infinite; }
+.gm-ring { position: absolute; inset: -7px; border-radius: 50%;
+  background: conic-gradient(from 0deg, #f6d28b, #ff5c8a, #c084fc, #ff8fb1, #f6d28b);
+  animation: gmSpin 7s linear infinite; box-shadow: 0 0 30px rgba(255,92,138,.55), 0 0 60px rgba(246,210,139,.25); }
+.gm-photo { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; border: 4px solid #12081d; background: #12081d; }
+.gm-photo img { width: 100%; height: 100%; object-fit: cover; object-position: center 28%; display: block;
+  animation: gmZoom 9s ease-in-out infinite alternate; }
+.gm-orbit { position: absolute; inset: -24px; animation: gmSpin 11s linear infinite reverse; }
+.gm-orbit i { position: absolute; width: 7px; height: 7px; border-radius: 50%; background: #fff3d1;
+  box-shadow: 0 0 10px 3px rgba(246,210,139,.9); }
+.gm-orbit i:nth-child(1) { top: 0; left: 50%; }
+.gm-orbit i:nth-child(2) { bottom: 14%; right: 4%; width: 5px; height: 5px; }
+.gm-orbit i:nth-child(3) { bottom: 10%; left: 8%; width: 4px; height: 4px; background: #ffd1e0; box-shadow: 0 0 10px 3px rgba(255,92,138,.8); }
+.gm-orbit i:nth-child(4) { top: 30%; left: -2px; width: 5px; height: 5px; }
+.gm-hearts { position: absolute; inset: 0; pointer-events: none; }
+.gm-hearts b { position: absolute; bottom: 10%; color: var(--rose); font-size: 14px; opacity: 0;
+  filter: drop-shadow(0 0 6px rgba(255,92,138,.9)); animation: gmFloat 5s ease-in infinite; }
+.gm-hearts b:nth-child(1) { left: -12%; animation-delay: 0s; }
+.gm-hearts b:nth-child(2) { right: -10%; animation-delay: 1s; font-size: 11px; color: var(--gold); }
+.gm-hearts b:nth-child(3) { left: 8%; animation-delay: 2s; font-size: 10px; }
+.gm-hearts b:nth-child(4) { right: 6%; animation-delay: 3s; }
+.gm-hearts b:nth-child(5) { left: -4%; animation-delay: 4s; font-size: 12px; color: var(--blush); }
+.gm-date { position: absolute; left: 50%; bottom: -14px; transform: translateX(-50%); white-space: nowrap;
+  padding: 4px 14px; border-radius: 999px; font-size: 11px; font-weight: 500; letter-spacing: .25em; color: #2a1020;
+  background: linear-gradient(90deg, #f6d28b, #ffc8d9); box-shadow: 0 4px 16px rgba(0,0,0,.4); }
+@keyframes gmSpin { to { transform: rotate(360deg); } }
+@keyframes gmPulse { 0%,100% { transform: scale(.92); opacity: .75; } 50% { transform: scale(1.06); opacity: 1; } }
+@keyframes gmZoom { from { transform: scale(1); } to { transform: scale(1.08); } }
+@keyframes gmFloat { 0% { transform: translateY(0) scale(.6); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(-150px) scale(1.1); opacity: 0; } }
+@media (max-height: 640px) { .gate-medal { width: 110px; margin-bottom: 26px; } }
+
+/* the name: a script with a clear capital A */
+.js-name { font-family: var(--name); font-weight: 700; }
+.hero-title .js-name, .finale-name.js-name { font-size: .86em; }
 
 /* ---------- buttons ---------- */
 .btn {

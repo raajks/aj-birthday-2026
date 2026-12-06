@@ -76,28 +76,91 @@
       }));
     }
 
-    // gentle I–V–vi–IV loop in C
+    // soft felt-piano voice: a few partials, a quick hammer attack and a darkening tone
+    piano(freq, t, vol = 0.12, dur = 3.2) {
+      const ctx = this.ctx;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(vol * 0.35, t + 0.5);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.Q.value = 0.3;
+      lp.frequency.setValueAtTime(Math.min(9000, freq * 9), t);
+      lp.frequency.exponentialRampToValueAtTime(Math.max(300, freq * 2), t + dur * 0.8);
+      lp.connect(g).connect(this.musicBus);
+      [[1, 1, "triangle"], [1, 0.6, "sine"], [2, 0.32, "sine"], [3, 0.1, "sine"], [4.02, 0.05, "sine"]].forEach(([m, a, type]) => {
+        const o = ctx.createOscillator(), og = ctx.createGain();
+        o.type = type; o.frequency.value = freq * m; o.detune.value = (Math.random() - 0.5) * 4;
+        og.gain.value = a;
+        o.connect(og).connect(lp); o.start(t); o.stop(t + dur + 0.05);
+      });
+    }
+
+    // warm string pad: detuned saws, slow swell, gentle vibrato
+    strings(freqs, t, dur, vol = 0.022) {
+      const ctx = this.ctx;
+      const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 1400; lp.Q.value = 0.5;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vol, t + dur * 0.35);
+      g.gain.linearRampToValueAtTime(vol * 0.8, t + dur * 0.8);
+      g.gain.linearRampToValueAtTime(0.0001, t + dur + 0.6);
+      lp.connect(g).connect(this.musicBus);
+      const lfo = ctx.createOscillator(), lg = ctx.createGain();
+      lfo.frequency.value = 5; lg.gain.value = 4; lfo.connect(lg); lfo.start(t); lfo.stop(t + dur + 0.7);
+      freqs.forEach((fr) => [-7, 7].forEach((det) => {
+        const o = ctx.createOscillator(); o.type = "sawtooth"; o.frequency.value = fr; o.detune.value = det;
+        lg.connect(o.detune); o.connect(lp); o.start(t); o.stop(t + dur + 0.7);
+      }));
+    }
+
+    // an original slow piano ballad (C major, 64 bpm, 16 bars ≈ 1 minute, loops)
+    balladScore() {
+      if (this._song) return this._song;
+      // [bass root, chord tones for the left-hand arpeggio, string voicing]
+      const C = (r, a, b, c) => ({ r, arp: [r, a, b, a, r + 12, a, b, a], pad: [a + 12, b + 12, c + 12] });
+      const bars = [
+        C(36, 43, 52, 55), C(35, 43, 50, 55), C(33, 40, 48, 52), C(31, 40, 47, 52),
+        C(29, 36, 45, 48), C(28, 36, 43, 48), C(26, 33, 41, 48), C(31, 38, 47, 50),
+        C(29, 36, 45, 48), C(31, 38, 47, 50), C(28, 35, 43, 47), C(33, 40, 48, 52),
+        C(26, 33, 41, 45), C(31, 38, 47, 53), C(36, 43, 52, 55), C(36, 43, 52, 55)
+      ];
+      // melody: [midi, beats] per bar (null = rest)
+      const mel = [
+        [[76, 2], [79, 1], [76, 1]], [[74, 3], [71, 1]], [[72, 2], [76, 1], [81, 1]], [[79, 3], [76, 1]],
+        [[81, 2], [79, 1], [77, 1]], [[76, 2], [72, 1], [76, 1]], [[77, 1.5], [76, 0.5], [74, 2]], [[74, 2], [71, 1], [79, 1]],
+        [[81, 3], [84, 1]], [[83, 2], [81, 1], [79, 1]], [[79, 2], [76, 2]], [[81, 2], [84, 1], [83, 1]],
+        [[81, 2], [77, 1], [81, 1]], [[79, 2], [74, 1], [77, 1]], [[76, 4]], [[72, 2], [null, 2]]
+      ];
+      const ev = [];
+      bars.forEach((b, i) => {
+        const t0 = i * 4;
+        ev.push({ at: t0, k: "bass", n: b.r });
+        ev.push({ at: t0, k: "pad", n: b.pad });
+        b.arp.forEach((n, j) => ev.push({ at: t0 + j * 0.5, k: "lh", n, acc: j === 0 || j === 4 }));
+        let at = t0;
+        mel[i].forEach(([n, d]) => { if (n) ev.push({ at, k: "mel", n, d }); at += d; });
+      });
+      ev.sort((a, b) => a.at - b.at);
+      return (this._song = { ev, beats: bars.length * 4 });
+    }
+
     scheduler() {
-      const ctx = this.ctx, beat = 60 / 74 / 2; // eighth notes
-      const chords = [
-        { pad: [48, 55, 64], arp: [60, 67, 72, 76, 79, 76, 72, 67] },
-        { pad: [43, 55, 62], arp: [55, 62, 67, 71, 74, 71, 67, 62] },
-        { pad: [45, 57, 64], arp: [57, 64, 69, 72, 76, 72, 69, 64] },
-        { pad: [41, 53, 60], arp: [53, 60, 65, 69, 72, 69, 65, 60] }
-      ];
-      const melody = [ // sparse top line, one bar per chord pair of 8 steps (null = rest)
-        [79, null, null, 76, null, null, 77, 76], [74, null, null, null, 71, null, 72, 74],
-        [76, null, null, 72, null, null, 74, 76], [77, null, 76, null, 72, null, null, null]
-      ];
-      while (this.nextTime < ctx.currentTime + 0.25) {
-        const bar = Math.floor(this.step / 8) % 4, s = this.step % 8, ch = chords[bar];
-        const t = this.nextTime;
-        if (s === 0) this.pad(ch.pad.map(N), t, beat * 8.4);
-        this.bell(N(ch.arp[s]), t, s === 0 ? 0.11 : 0.07, 1.8);
-        const cycle = Math.floor(this.step / 32) % 2;
-        const m = melody[bar][s];
-        if (cycle === 1 && m) this.bell(N(m + 12), t, 0.06, 2.6);
-        this.nextTime += beat; this.step++;
+      const ctx = this.ctx, beat = 60 / 64, S = this.balladScore();
+      while (true) {
+        const e = S.ev[this.step];
+        const t = this.loopStart + e.at * beat + (Math.random() - 0.5) * 0.012; // a little human timing
+        if (t > ctx.currentTime + 0.3) break;
+        const loop2 = this.loops % 2 === 1;
+        if (e.k === "bass") this.piano(N(e.n), t, 0.1, 5);
+        else if (e.k === "lh") this.piano(N(e.n), t, (e.acc ? 0.05 : 0.035) * (0.9 + Math.random() * 0.2), 2.6);
+        else if (e.k === "pad") this.strings(e.n.map(N), t, beat * 4, loop2 ? 0.026 : 0.016);
+        else if (e.k === "mel") {
+          this.piano(N(e.n), t, 0.13 * (0.92 + Math.random() * 0.16), Math.max(2.4, e.d * beat + 1.6));
+          if (loop2) this.piano(N(e.n - 12), t + 0.01, 0.045, Math.max(2, e.d * beat + 1)); // octave below on the second pass
+        }
+        this.step++;
+        if (this.step >= S.ev.length) { this.step = 0; this.loops++; this.loopStart += S.beats * beat; }
       }
     }
 
@@ -113,7 +176,7 @@
       this.musicBus.gain.setValueAtTime(this.musicBus.gain.value, now);
       this.musicBus.gain.linearRampToValueAtTime(0.9, now + 2);
       if (!this.timer) {
-        this.nextTime = now + 0.1;
+        this.loopStart = now + 0.15; this.step = 0; this.loops = 0;
         this.timer = setInterval(() => this.scheduler(), 60);
       }
     }
